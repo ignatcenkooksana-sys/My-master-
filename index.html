@@ -344,3 +344,15 @@ function sw(v, el){
 function om(i){ if(i === 'sm') document.getElementById('tpi').value = db.t; document.getElementById(i).classList.add('a'); }
 function cm(i){ document.getElementById(i).classList.remove('a'); }
 function stp(){ db.t = document.getElementById('tpi').value; sv(); cm('sm'); alert('Сохранено'); }
+function cp(i){ const e = document.getElementById(i); e.select(); e.setSelectionRange(0, 99999); navigator.clipboard.writeText(e.value); alert('Скопировано!'); }
+function edb(){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(db)], {type:'application/json'})); a.download = 'backup_' + iso(new Date()) + '.json'; a.click(); }
+function idb(e){
+    const f = e.target.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = ev => { try{ const d = JSON.parse(ev.target.result); if(d.c && d.b){ db = d; sv(); rcl(); cm('sm'); alert('Готово!'); } } catch(err){ alert('Ошибка'); } };
+    r.readAsText(f);
+}
+init();
+</script>
+</body>
+</html>
