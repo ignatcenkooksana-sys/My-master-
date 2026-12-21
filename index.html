@@ -52,7 +52,6 @@ select,input,textarea{font-size:15px;border:1px solid var(--brd);border-radius:1
 </head>
 <body>
 <svg class="fern" width="100%" height="100%"><defs><pattern id="fn" width="160" height="160" patternUnits="userSpaceOnUse"><g fill="none" stroke="#2B6E4B" stroke-width="1.5" stroke-linecap="round"><path d="M25 145 Q45 85 95 20"/><path d="M33 125 Q18 118 12 108 M33 125 Q48 122 58 116"/><path d="M42 105 Q25 96 18 84 M42 105 Q60 102 72 95"/><path d="M53 84 Q36 74 30 62 M53 84 Q72 81 84 74"/><path d="M65 64 Q50 54 45 43 M65 64 Q83 61 94 54"/><path d="M78 45 Q65 36 61 27 M78 45 Q93 43 102 37"/><path d="M135 150 Q125 110 148 75"/><path d="M133 132 Q120 126 115 118 M133 132 Q144 128 152 122"/><path d="M135 112 Q123 105 119 97 M135 112 Q146 108 153 102"/><path d="M140 93 Q130 87 127 80 M140 93 Q149 89 155 84"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#fn)"/></svg>
-
 <div class="bar">
     <div class="sb" id="cs"><select id="ms" onchange="omy()"></select><select id="ys" onchange="omy()"></select><button class="bt" onclick="gtd()">Сегодня</button></div>
     <div id="pt" style="display:none;font-size:17px;font-weight:700"></div>
@@ -105,6 +104,39 @@ select,input,textarea{font-size:15px;border:1px solid var(--brd);border-radius:1
     <div id="mbb" style="display:none"><label class="lb">Название задачи / перерыва</label><input class="in" id="mbt" placeholder="Обед, личные дела..."></div>
     <div class="r2">
         <div><label class="lb">Время</label><input type="time" class="in" id="bktm"></div>
+        <div><label class="lb">Длительность</label><select class="in" id="bkdu"><option value="15">15 мин</option><option value="30">30 мин</option><option value="45">45 мин</option><option value="60" selected>1 час</option><option value="90">1.5 ч</option><option value="120">2 ч</option><option value="180">3 ч</option><option value="300">5 ч</option><option value="600">Весь день</option></select></div>
+    </div>
+    <button class="bn" id="sbb" onclick="sbk()">Сохранить</button>
+    <button class="bn" id="dbb" style="display:none;background:var(--brks);color:var(--brk);margin-top:8px" onclick="dcb()">Удалить из расписания</button>
+</div></div>
+
+<div class="md" id="cm"><div class="sh">
+    <div class="shh"><h3 id="cmt">Клиент</h3><button class="cl" onclick="cm('cm')">✕</button></div>
+    <input type="hidden" id="cei">
+    <label class="lb">Имя</label><input class="in" id="cen">
+    <label class="lb">Телефон</label><input type="tel" class="in" id="cep">
+    <label class="lb">Карта электролога</label><textarea class="in" id="cent" rows="3"></textarea>
+    <button class="bn" onclick="scl()">Сохранить</button>
+    <button id="ced" class="bn" style="background:var(--soft);color:var(--acc);margin-top:8px" onclick="dcl()">Удалить клиента</button>
+    <div id="ceh" style="margin-top:12px"></div>
+</div></div>
+
+<div class="md" id="rm"><div class="sh">
+    <div class="shh"><h3>Напоминание</h3><button class="cl" onclick="cm('rm')">✕</button></div>
+    <textarea class="in" id="rtx" rows="5"></textarea>
+    <button class="bn" style="background:var(--acc);margin-bottom:8px" onclick="cp('rtx')">📋 Скопировать</button>
+    <div class="r2"><a id="wal" href="#" target="_blank" class="wa">WhatsApp</a><a id="tgl" href="#" target="_blank" class="tg">Telegram</a></div>
+</div></div>
+
+<div class="md" id="sm"><div class="sh">
+    <div class="shh"><h3>Настройки</h3><button class="cl" onclick="cm('sm')">✕</button></div>
+    <label class="lb">Шаблон ({имя}, {дата}, {день}, {время}, {услуга})</label>
+    <textarea class="in" id="tpi" rows="4"></textarea>
+    <button class="bn" style="margin-bottom:14px" onclick="stp()">Сохранить шаблон</button>
+    <button class="bn" style="background:#2B6E4B;margin-bottom:8px" onclick="edb()">⬇️ Скачать копию базы</button>
+    <input type="file" id="imf" accept=".json" style="display:none" onchange="idb(event)">
+    <button class="bn" style="background:var(--soft);color:var(--acc)" onclick="document.getElementById('imf').click()">⬆️ Восстановить из файла</button>
+</div></div>
 <script>
 let db = JSON.parse(localStorage.getItem('mpro_db')) || {
     c: [], b: [],
@@ -166,7 +198,6 @@ function rtl(){
     document.getElementById('tl').innerHTML = htm;
 }
 function et(t, m){ const p = t.split(':').map(Number), tot = p[0]*60 + p[1] + m; return String(Math.floor(tot/60)%24).padStart(2,'0') + ':' + String(tot%60).padStart(2,'0'); }
-
 function smd(m){
     bm = m;
     document.getElementById('sgc').classList.toggle('a', m === 'cli');
@@ -254,3 +285,62 @@ function sbt(){
 }
 function rbr(){
     const td = iso(new Date()), ls = db.b.filter(x => x.brk && x.d >= td).sort((a,b) => (a.d + a.t).localeCompare(b.d + b.t));
+    document.getElementById('brl').innerHTML = ls.length ? ls.map(x => '<div class="cd" onclick="oeb(\'' + x.id + '\')" style="border-left:4px solid var(--brk);display:flex;justify-content:space-between;align-items:center;cursor:pointer"><div><div style="font-size:12px;font-weight:700;color:var(--brk)">' + hd(x.d) + ' • ' + x.t + '–' + et(x.t, Number(x.dur)) + ' ✎</div><div style="font-weight:600;margin-top:2px">' + x.srv + '</div></div><button class="bb" style="background:var(--brks);color:var(--brk)" onclick="event.stopPropagation();dbi(\'' + x.id + '\')">✕</button></div>').join('') : '<div style="text-align:center;color:var(--sec);padding:20px">Перерывов нет</div>';
+}
+function dbi(i){ if(confirm('Удалить?')){ db.b = db.b.filter(x => x.id !== i); sv(); rbr(); rcl(); } }
+function dbk(i){ if(confirm('Удалить?')){ db.b = db.b.filter(x => x.id !== i); sv(); rcl(); } }
+
+function rc(){
+    const q = document.getElementById('sc').value.toLowerCase(), fl = db.c.filter(c => c.n.toLowerCase().includes(q) || c.p.includes(q)).sort((a,b) => a.n.localeCompare(b.n));
+    document.getElementById('cb').innerHTML = fl.length ? fl.map(c => '<div class="cd" onclick="ocm(\'' + c.id + '\')"><b>' + c.n + '</b><div style="font-size:13px;color:var(--sec)">' + (c.p || 'Нет телефона') + '</div>' + (c.nt ? '<div style="font-size:12px;color:var(--acc);margin-top:4px">' + c.nt + '</div>' : '') + '</div>').join('') : '<div style="text-align:center;color:var(--sec);padding:20px">Пусто</div>';
+}
+function ocm(id = null){
+    const hb = document.getElementById('ceh'), dn = document.getElementById('ced');
+    if(id){
+        const c = db.c.find(x => x.id === id); if(!c) return;
+        document.getElementById('cmt').innerText = 'Карточка';
+        document.getElementById('cei').value = c.id;
+        document.getElementById('cen').value = c.n;
+        document.getElementById('cep').value = c.p;
+        document.getElementById('cent').value = c.nt || '';
+        dn.style.display = 'block';
+        const ls = db.b.filter(x => !x.brk && x.cid === c.id).sort((a,b) => b.d.localeCompare(a.d));
+        hb.innerHTML = '<label class="lb">История (нажмите для правки)</label>' + (ls.length ? ls.map(x => '<div onclick="cm(\'cm\');oeb(\'' + x.id + '\')" style="background:var(--bg);padding:8px;border-radius:8px;margin-bottom:5px;font-size:12px;cursor:pointer"><b>' + hd(x.d) + ' ' + x.t + '</b> — ' + (x.srv || 'Сеанс') + ' (' + x.dur + 'м) ✎</div>').join('') : '<div style="font-size:12px;color:var(--sec)">Нет записей</div>');
+    } else {
+        document.getElementById('cmt').innerText = 'Новый клиент';
+        ['cei','cen','cep','cent'].forEach(i => document.getElementById(i).value = '');
+        dn.style.display = 'none'; hb.innerHTML = '';
+    }
+    om('cm');
+}
+function scl(){
+    const id = document.getElementById('cei').value, n = document.getElementById('cen').value.trim(); if(!n) return alert('Введите имя');
+    const o = { id: id || ('c' + Date.now()), n: n, p: document.getElementById('cep').value.trim(), nt: document.getElementById('cent').value.trim() };
+    if(id){ const i = db.c.findIndex(x => x.id === id); db.c[i] = o; } else db.c.push(o);
+    sv(); cm('cm'); rc(); rtl();
+}
+function dcl(){ if(confirm('Удалить?')){ db.c = db.c.filter(x => x.id !== document.getElementById('cei').value); sv(); cm('cm'); rc(); } }
+
+function orm(bid){
+    const b = db.b.find(x => x.id === bid), c = db.c.find(x => x.id === b.cid) || {n:'Клиент', p:''}, p = b.d.split('-').map(Number);
+    const msg = db.t.replace(/{имя}/g, c.n).replace(/{дата}/g, p[2] + ' ' + mg[p[1]-1]).replace(/{день}/g, wf[new Date(p[0], p[1]-1, p[2]).getDay()].toLowerCase()).replace(/{время}/g, b.t).replace(/{услуга}/g, b.srv || 'процедуру');
+    document.getElementById('rtx').value = msg;
+    const dg = c.p.replace(/\D/g, ''), enc = encodeURIComponent(msg);
+    document.getElementById('wal').href = dg ? 'https://wa.me' + dg + '?text=' + enc : 'https://wa.me' + enc;
+    document.getElementById('tgl').href = dg ? 'https://t.me+' + dg : 'https://t.me' + enc;
+    om('rm');
+}
+function sw(v, el){
+    document.querySelectorAll('.v').forEach(x => x.classList.remove('a'));
+    document.getElementById('v' + v).classList.add('a');
+    document.querySelectorAll('.nb').forEach(x => x.classList.remove('a'));
+    el.classList.add('a');
+    document.getElementById('cs').style.display = v === 'c' ? 'flex' : 'none';
+    const pt = document.getElementById('pt');
+    pt.style.display = v === 'c' ? 'none' : 'block';
+    pt.innerText = v === 'l' ? 'Клиенты' : 'Перерывы и дела';
+    if(v === 'l') rc(); if(v === 'b') rbr(); if(v === 'c') rcl();
+}
+function om(i){ if(i === 'sm') document.getElementById('tpi').value = db.t; document.getElementById(i).classList.add('a'); }
+function cm(i){ document.getElementById(i).classList.remove('a'); }
+function stp(){ db.t = document.getElementById('tpi').value; sv(); cm('sm'); alert('Сохранено'); }
