@@ -30,7 +30,7 @@ select,input,textarea{font-size:15px;border:1px solid var(--brd);border-radius:1
 .h-row{display:flex;min-height:52px;border-top:1px solid var(--brd)}
 .h-lbl{width:46px;font-size:12px;color:var(--sec);font-weight:600;padding-top:4px;flex-shrink:0}
 .h-slot{flex:1;padding:4px 0 4px 8px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
-.bk{background:var(--card);border-left:4px solid var(--pri);border-radius:12px;padding:8px 10px;box-shadow:0 2px 8px rgba(27,43,34,0.05);display:flex;justify-content:space-between;align-items:center}
+.bk{background:var(--card);border-left:4px solid var(--pri);border-radius:12px;padding:8px 10px;box-shadow:0 2px 8px rgba(27,43,34,0.05);display:flex;justify-content:space-between;align-items:center;cursor:pointer}
 .bk.is-brk{border-left-color:var(--brk);background:var(--brk-s)}
 .b-t{font-size:12px;font-weight:700;color:var(--pri)}.bk.is-brk .b-t{color:var(--brk)}
 .b-c{font-size:15px;font-weight:600;margin:2px 0}.b-d{font-size:12px;color:var(--sec)}
@@ -127,7 +127,7 @@ select,input,textarea{font-size:15px;border:1px solid var(--brd);border-radius:1
         <button class="seg-b act" id="segCli" onclick="setMode('cli')">👤 Клиент</button>
         <button class="seg-b" id="segBrk" onclick="setMode('brk')">☕️ Личное / Перерыв</button>
     </div>
-    <label class="lbl">Дата записи</label>
+    <label class="lbl">Дата</label>
     <input type="date" class="inp" id="bkDate">
     <div id="modeCliBox">
         <div style="display:flex;justify-content:space-between;align-items:center">
@@ -147,7 +147,7 @@ select,input,textarea{font-size:15px;border:1px solid var(--brd);border-radius:1
         <input class="inp" id="bkNote" placeholder="Игла, мощность, анестезия">
     </div>
     <div id="modeBrkBox" style="display:none">
-        <label class="lbl">Название задачи</label>
+        <label class="lbl">Название задачи / перерыва</label>
         <input class="inp" id="mBrkTitle" placeholder="Обед, личные дела, отдых...">
     </div>
     <div class="r2">
@@ -307,7 +307,7 @@ function openEditBk(id){
     document.getElementById('bkTitle').innerText=b.brk?'Редактировать перерыв':'Редактировать запись';
     document.getElementById('bkDate').value=b.d;
     document.getElementById('bkTime').value=b.t;
-    document.getElementById('bkDur').value=b.dur;
+    document.getElementById('bkDur').value=String(b.dur);
     document.getElementById('delBkModalBtn').style.display='block';
     fillCliSelect();
     ['ncName','ncPhone','bkSrv','bkPrc','bkNote','mBrkTitle'].forEach(i=>document.getElementById(i).value='');
@@ -366,9 +366,8 @@ function saveBk(){
         db.b.push(item);
     }
 
-    selISO=dateVal;
-    vY=+dateVal.split('-')[0];
-    vM=+dateVal.split('-')[1]-1;
+    const parts=dateVal.split('-');
+    selISO=dateVal; vY=+parts[0]; vM=+parts[1]-1;
     syncSel();
     save(); closeM('bkMod'); renderCal(); renderBrks();
 }
