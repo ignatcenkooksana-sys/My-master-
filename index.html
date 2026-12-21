@@ -317,3 +317,22 @@ const m2t=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStar
 
 function sw(v,el){
     document.querySelectorAll('.view').forEach(x=>x.classList.remove('act')); document.getElementById('v-'+v).classList.add('act');
+    document.querySelectorAll('.nb').forEach(x=>x.classList.remove('act')); el.classList.add('act');
+    document.getElementById('calSel').style.display=v==='cal'?'flex':'none';
+    const pt=document.getElementById('pgTitle'); pt.style.display=v==='cal'?'none':'block';
+    pt.innerText=v==='cli'?'Клиенты':'Свободные окна';
+    if(v==='cli')renderCli();
+}
+function openM(id){if(id==='setMod')document.getElementById('tplInp').value=db.t;document.getElementById(id).classList.add('act')}
+function closeM(id){document.getElementById(id).classList.remove('act')}
+function saveTpl(){db.t=document.getElementById('tplInp').value;save();closeM('setMod');alert('Сохранено')}
+function cp(id){const e=document.getElementById(id);e.select();e.setSelectionRange(0,99999);navigator.clipboard.writeText(e.value);alert('Скопировано!')}
+function expDB(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download=`backup_${iso(new Date())}.json`;a.click()}
+function impDB(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.c&&d.b){db=d;save();renderCal();closeM('setMod');alert('Готово!')}}catch{alert('Ошибка')}};r.readAsText(f)}
+
+const nw=new Date(), wl=new Date(); wl.setDate(nw.getDate()+7);
+document.getElementById('sFrom').value=iso(nw); document.getElementById('sTo').value=iso(wl);
+init();
+</script>
+</body>
+</html>
