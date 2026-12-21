@@ -338,3 +338,50 @@ function openCliM(id=null){
         document.getElementById('ceName').value=c.n; document.getElementById('cePhone').value=c.p; document.getElementById('ceNote').value=c.nt||'';
         dbn.style.display='block';
         const ls=db.b.filter(x=>!x.brk && x.cid===c.id).sort((a,b)=>b.d.localeCompare(a.d));
+        hb.innerHTML='<label class="lbl">История</label>'+(ls.length?ls.map(x=>`<div style="background:var(--bg);padding:8px;border-radius:8px;margin-bottom:5px;font-size:12px"><b>${hDate(x.d)} ${x.t}</b> — ${x.srv||'Сеанс'} (${x.dur}м)</div>`).join(''):'<div style="font-size:12px;color:var(--sec)">Нет записей</div>');
+    }else{
+        document.getElementById('cmTitle').innerText='Новый клиент'; ['ceId','ceName','cePhone','ceNote'].forEach(i=>document.getElementById(i).value='');
+        dbn.style.display='none'; hb.innerHTML='';
+    }
+    openM('cliMod');
+}
+function saveCli(){
+    const id=document.getElementById('ceId').value, n=document.getElementById('ceName').value.trim(); if(!n)return alert('Введите имя');
+    const obj={id:id||'c'+Date.now(),n,p:document.getElementById('cePhone').value.trim(),nt:document.getElementById('ceNote').value.trim()};
+    if(id){const i=db.c.findIndex(x=>x.id===id);db.c[i]=obj}else db.c.push(obj);
+    save(); closeM('cliMod'); renderCli(); renderTL();
+}
+function delCli(){if(confirm('Удалить?')){db.c=db.c.filter(x=>x.id!==document.getElementById('ceId').value);save();closeM('cliMod');renderCli()}}
+
+function openRem(bid){
+    const b=db.b.find(x=>x.id===bid), c=db.c.find(x=>x.id===b.cid)||{n:'Клиент',p:''};
+    const[y,m,d]=b.d.split('-').map(Number), wd=wFull[new Date(y,m-1,d).getDay()].toLowerCase();
+    const msg=db.t.replace(/{имя}/g,c.n).replace(/{дата}/g,`${d} ${mGen[m-1]}`).replace(/{день}/g,wd).replace(/{время}/g,b.t).replace(/{услуга}/g,b.srv||'процедуру');
+    document.getElementById('remTxt').value=msg;
+    const dg=c.p.replace(/\D/g,''), enc=encodeURIComponent(msg);
+    document.getElementById('waL').href=dg?`https://wa.me{dg}?text=${enc}`:`https://wa.me{enc}`;
+    document.getElementById('tgL').href=dg?`https://t.me{dg}`:`https://t.me{enc}`;
+    openM('remMod');
+}
+
+function sw(v,el){
+    document.querySelectorAll('.view').forEach(x=>x.classList.remove('act')); document.getElementById('v-'+v).classList.add('act');
+    document.querySelectorAll('.nb').forEach(x=>x.classList.remove('act')); el.classList.add('act');
+    document.getElementById('calSel').style.display=v==='cal'?'flex':'none';
+    const pt=document.getElementById('pgTitle'); pt.style.display=v==='cal'?'none':'block';
+    pt.innerText=v==='cli'?'Клиенты':'Перерывы и дела';
+    if(v==='cli')renderCli();
+    if(v==='brk')renderBrks();
+    if(v==='cal')renderCal();
+}
+function openM(id){if(id==='setMod')document.getElementById('tplInp').value=db.t;document.getElementById(id).classList.add('act')}
+function closeM(id){document.getElementById(id).classList.remove('act')}
+function saveTpl(){db.t=document.getElementById('tplInp').value;save();closeM('setMod');alert('Сохранено')}
+function cp(id){const e=document.getElementById(id);e.select();e.setSelectionRange(0,99999);navigator.clipboard.writeText(e.value);alert('Скопировано!')}
+function expDB(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download=`backup_${iso(new Date())}.json`;a.click()}
+function impDB(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.c&&d.b){db=d;save();renderCal();closeM('setMod');alert('Готово!')}}catch{alert('Ошибка')}};r.readAsText(f)}
+
+init();
+</script>
+</body>
+</html>
