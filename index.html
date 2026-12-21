@@ -7,10 +7,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Masters Pro</title>
 <style>
-:root{--bg:#F2F6F3;--card:rgba(255,255,255,0.92);--pri:#3E8E63;--soft:#E2F1E8;--acc:#2B6E4B;--txt:#1B2B22;--sec:#6E8276;--brd:#DCE6DF;--top:env(safe-area-inset-top);--bot:env(safe-area-inset-bottom)}
+:root{--bg:#F2F6F3;--card:rgba(255,255,255,0.88);--pri:#3E8E63;--soft:#E2F1E8;--acc:#2B6E4B;--txt:#1B2B22;--sec:#6E8276;--brd:#DCE6DF;--top:env(safe-area-inset-top);--bot:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
-body{margin:0;color:var(--txt);padding-top:var(--top);padding-bottom:calc(var(--bot) + 75px);background-color:var(--bg);background-image:url("data:image/svg+xml,%3Csvg width='160' height='160' viewBox='0 0 160 160' xmlns='http://w3.org fill='none' stroke='%233E8E63' stroke-width='1.3' stroke-opacity='0.11' stroke-linecap='round'%3E%3Cpath d='M25 145 Q45 85 95 20'/%3E%3Cpath d='M33 125 Q18 118 12 108 M33 125 Q48 122 58 116'/%3E%3Cpath d='M42 105 Q25 96 18 84 M42 105 Q60 102 72 95'/%3E%3Cpath d='M53 84 Q36 74 30 62 M53 84 Q72 81 84 74'/%3E%3Cpath d='M65 64 Q50 54 45 43 M65 64 Q83 61 94 54'/%3E%3Cpath d='M78 45 Q65 36 61 27 M78 45 Q93 43 102 37'/%3E%3Cpath d='M135 150 Q125 110 148 75'/%3E%3Cpath d='M133 132 Q120 126 115 118 M133 132 Q144 128 152 122'/%3E%3Cpath d='M135 112 Q123 105 119 97 M135 112 Q146 108 153 102'/%3E%3Cpath d='M140 93 Q130 87 127 80 M140 93 Q149 89 155 84'/%3E%3C/g%3E%3C/svg%3E");background-repeat:repeat}
-.bar{background:rgba(255,255,255,0.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--brd);position:sticky;top:0;z-index:50}
+body{margin:0;color:var(--txt);padding-top:var(--top);padding-bottom:calc(var(--bot) + 75px);background-color:var(--bg)}
+.fern-bg{position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:0.16}
+.bar{background:rgba(255,255,255,0.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--brd);position:sticky;top:0;z-index:50}
 .sel-box{display:flex;gap:6px;align-items:center}
 select,input,textarea{font-size:15px;border:1px solid var(--brd);border-radius:10px;padding:10px;background:#F8FBF9;color:var(--txt);outline:none}
 .sel-box select{border:none;font-weight:700;padding:6px 8px;background:var(--soft);color:var(--acc)}
@@ -47,6 +48,25 @@ select,input,textarea{font-size:15px;border:1px solid var(--brd);border-radius:1
 </style>
 </head>
 <body>
+<svg class="fern-bg" width="100%" height="100%">
+  <defs>
+    <pattern id="fern" width="160" height="160" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="#2B6E4B" stroke-width="1.5" stroke-linecap="round">
+        <path d="M25 145 Q45 85 95 20"/>
+        <path d="M33 125 Q18 118 12 108 M33 125 Q48 122 58 116"/>
+        <path d="M42 105 Q25 96 18 84 M42 105 Q60 102 72 95"/>
+        <path d="M53 84 Q36 74 30 62 M53 84 Q72 81 84 74"/>
+        <path d="M65 64 Q50 54 45 43 M65 64 Q83 61 94 54"/>
+        <path d="M78 45 Q65 36 61 27 M78 45 Q93 43 102 37"/>
+        <path d="M135 150 Q125 110 148 75"/>
+        <path d="M133 132 Q120 126 115 118 M133 132 Q144 128 152 122"/>
+        <path d="M135 112 Q123 105 119 97 M135 112 Q146 108 153 102"/>
+        <path d="M140 93 Q130 87 127 80 M140 93 Q149 89 155 84"/>
+      </g>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#fern)"/>
+</svg>
 <div class="bar">
     <div class="sel-box" id="calSel">
         <select id="mSel" onchange="onMY()"></select>
@@ -297,22 +317,3 @@ const m2t=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStar
 
 function sw(v,el){
     document.querySelectorAll('.view').forEach(x=>x.classList.remove('act')); document.getElementById('v-'+v).classList.add('act');
-    document.querySelectorAll('.nb').forEach(x=>x.classList.remove('act')); el.classList.add('act');
-    document.getElementById('calSel').style.display=v==='cal'?'flex':'none';
-    const pt=document.getElementById('pgTitle'); pt.style.display=v==='cal'?'none':'block';
-    pt.innerText=v==='cli'?'Клиенты':'Свободные окна';
-    if(v==='cli')renderCli();
-}
-function openM(id){if(id==='setMod')document.getElementById('tplInp').value=db.t;document.getElementById(id).classList.add('act')}
-function closeM(id){document.getElementById(id).classList.remove('act')}
-function saveTpl(){db.t=document.getElementById('tplInp').value;save();closeM('setMod');alert('Сохранено')}
-function cp(id){const e=document.getElementById(id);e.select();e.setSelectionRange(0,99999);navigator.clipboard.writeText(e.value);alert('Скопировано!')}
-function expDB(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download=`backup_${iso(new Date())}.json`;a.click()}
-function impDB(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.c&&d.b){db=d;save();renderCal();closeM('setMod');alert('Готово!')}}catch{alert('Ошибка')}};r.readAsText(f)}
-
-const nw=new Date(), wl=new Date(); wl.setDate(nw.getDate()+7);
-document.getElementById('sFrom').value=iso(nw); document.getElementById('sTo').value=iso(wl);
-init();
-</script>
-</body>
-</html>
