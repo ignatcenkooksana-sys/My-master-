@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Masters Pro</title>
 <style>
-:root{--bg:#F2F6F3;--card:rgba(255,255,255,.9);--pri:#3E8E63;--soft:#E2F1E8;--acc:#2B6E4B;--brk:#D97757;--brks:#FDF0EC;--txt:#1B2B22;--sec:#6E8276;--brd:#DCE6DF;--top:env(safe-area-inset-top);--bot:env(safe-area-inset-bottom)}
+:root{--bg:#F2F6F3;--card:rgba(255,255,255,.92);--pri:#3E8E63;--soft:#E2F1E8;--acc:#2B6E4B;--brk:#D97757;--brks:#FDF0EC;--txt:#1B2B22;--sec:#6E8276;--brd:#DCE6DF;--top:env(safe-area-inset-top);--bot:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,sans-serif}
 body{margin:0;color:var(--txt);padding-top:var(--top);padding-bottom:calc(var(--bot) + 75px);background:var(--bg)}
 .fern{position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.16}
@@ -105,5 +105,152 @@ select,input,textarea{font-size:15px;border:1px solid var(--brd);border-radius:1
     <div id="mbb" style="display:none"><label class="lb">Название задачи / перерыва</label><input class="in" id="mbt" placeholder="Обед, личные дела..."></div>
     <div class="r2">
         <div><label class="lb">Время</label><input type="time" class="in" id="bktm"></div>
+<script>
+let db = JSON.parse(localStorage.getItem('mpro_db')) || {
+    c: [], b: [],
+    t: "Здравствуйте, {имя}! Напоминаю о записи на электроэпиляцию ({услуга}): {дата} ({день}) в {время}. Пожалуйста, не брейте зону за 3-5 дней до сеанса. Жду вас! ✨"
+};
+const sv = () => localStorage.setItem('mpro_db', JSON.stringify(db));
+const mn = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const mg = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const wf = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+let vy = new Date().getFullYear(), vm = new Date().getMonth(), si = iso(new Date()), bm = 'cli';
 
-   
+function iso(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function hd(s){ const p = s.split('-'); return Number(p[2]) + ' ' + mg[Number(p[1])-1] + ' ' + p[0]; }
+
+function init(){
+    document.getElementById('ms').innerHTML = mn.map((m,i) => '<option value="' + i + '">' + m + '</option>').join('');
+    let yh = '';
+    for(let y = vy - 1; y <= vy + 12; y++) yh += '<option value="' + y + '">' + y + '</option>';
+    document.getElementById('ys').innerHTML = yh;
+    document.getElementById('brd').value = si;
+    ss(); rcl();
+}
+function ss(){ document.getElementById('ms').value = vm; document.getElementById('ys').value = vy; }
+function omy(){ vm = Number(document.getElementById('ms').value); vy = Number(document.getElementById('ys').value); rcl(); }
+function gtd(){ const n = new Date(); vy = n.getFullYear(); vm = n.getMonth(); si = iso(n); ss(); rcl(); }
+
+function rcl(){
+    const g = document.getElementById('dg'); g.innerHTML = '';
+    const fd = new Date(vy, vm, 1).getDay(), off = fd === 0 ? 6 : fd - 1, dc = new Date(vy, vm + 1, 0).getDate(), td = iso(new Date());
+    for(let i = 0; i < off; i++) g.innerHTML += '<div></div>';
+    for(let d = 1; d <= dc; d++){
+        const s = vy + '-' + String(vm + 1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+        const dw = new Date(vy, vm, d).getDay();
+        const cls = 'd ' + ((dw === 0 || dw === 6) ? 'w ' : '') + (s === td ? 't ' : '') + (s === si ? 's' : '');
+        const dot = db.b.some(x => x.d === s) ? '<div class="dt"></div>' : '';
+        g.innerHTML += '<div class="' + cls + '" onclick="sd(\'' + s + '\')">' + d + dot + '</div>';
+    }
+    rtl();
+}
+function sd(s){ si = s; document.getElementById('brd').value = s; rcl(); }
+
+function rtl(){
+    const p = si.split('-').map(Number);
+    document.getElementById('dt').innerText = wf[new Date(p[0], p[1]-1, p[2]).getDay()] + ', ' + p[2] + ' ' + mg[p[1]-1];
+    const ls = db.b.filter(x => x.d === si).sort((a,b) => a.t.localeCompare(b.t));
+    document.getElementById('ds').innerText = 'Клиентов: ' + ls.filter(x => !x.brk).length;
+    let htm = '';
+    for(let h = 8; h <= 22; h++){
+        const hp = String(h).padStart(2,'0'), hb = ls.filter(x => x.t.startsWith(hp + ':'));
+        let inn = hb.length ? hb.map(b => {
+            if(b.brk){
+                return '<div class="bk ib" onclick="event.stopPropagation();oeb(\'' + b.id + '\')"><div style="flex:1"><div class="bt1">☕️ ' + b.t + '–' + et(b.t, Number(b.dur)) + ' (' + b.dur + 'м) ✎</div><div class="bc">' + (b.srv || 'Перерыв') + '</div></div><div class="ba"><button class="bb" style="background:#fff;color:var(--brk)" onclick="event.stopPropagation();dbk(\'' + b.id + '\')">✕</button></div></div>';
+            }
+            const c = db.c.find(x => x.id === b.cid) || {n:'Клиент', p:''};
+            return '<div class="bk" onclick="event.stopPropagation();oeb(\'' + b.id + '\')"><div style="flex:1"><div class="bt1">' + b.t + '–' + et(b.t, Number(b.dur)) + ' (' + b.dur + 'м)' + (b.prc ? ' • ' + b.prc + '₽' : '') + ' ✎</div><div class="bc">' + c.n + '</div><div class="bd">' + (b.srv || 'Сеанс') + (b.nt ? ' • ' + b.nt : '') + '</div></div><div class="ba"><button class="bb" style="background:var(--soft);color:var(--pri)" onclick="event.stopPropagation();orm(\'' + b.id + '\')">💬</button><button class="bb" style="background:var(--bg)" onclick="event.stopPropagation();dbk(\'' + b.id + '\')">✕</button></div></div>';
+        }).join('') : '<div style="height:100%;display:flex;align-items:center;color:var(--sec);font-size:12px;opacity:.45">+ ' + hp + ':00</div>';
+        htm += '<div class="hr"><div class="hl">' + hp + ':00</div><div class="hs" onclick="obm(\'' + hp + ':00\')">' + inn + '</div></div>';
+    }
+    document.getElementById('tl').innerHTML = htm;
+}
+function et(t, m){ const p = t.split(':').map(Number), tot = p[0]*60 + p[1] + m; return String(Math.floor(tot/60)%24).padStart(2,'0') + ':' + String(tot%60).padStart(2,'0'); }
+
+function smd(m){
+    bm = m;
+    document.getElementById('sgc').classList.toggle('a', m === 'cli');
+    document.getElementById('sgb').classList.toggle('a', m === 'brk');
+    document.getElementById('mcb').style.display = m === 'cli' ? 'block' : 'none';
+    document.getElementById('mbb').style.display = m === 'brk' ? 'block' : 'none';
+    const b = document.getElementById('sbb');
+    b.style.background = m === 'cli' ? 'var(--pri)' : 'var(--brk)';
+    b.innerText = document.getElementById('ebi').value ? 'Сохранить изменения' : (m === 'cli' ? 'Записать клиента' : 'Сохранить перерыв');
+}
+function fcs(){
+    document.getElementById('bkc').innerHTML = '<option value="new">+ Новый клиент</option>' + db.c.sort((a,b) => a.n.localeCompare(b.n)).map(c => '<option value="' + c.id + '">' + c.n + ' (' + c.p + ')</option>').join('');
+}
+function obm(t = '10:00'){
+    document.getElementById('ebi').value = '';
+    document.getElementById('bkt').innerText = 'Новая запись';
+    document.getElementById('bkd').value = si;
+    document.getElementById('bktm').value = t;
+    document.getElementById('bkdu').value = '60';
+    document.getElementById('dbb').style.display = 'none';
+    document.getElementById('ocl').style.display = 'none';
+    fcs();
+    if(db.c.length) document.getElementById('bkc').value = db.c[0].id;
+    tnc();
+    ['ncn','ncp','bks','bkp','bkn','mbt'].forEach(i => document.getElementById(i).value = '');
+    smd('cli'); om('bm');
+}
+function oeb(id){
+    const b = db.b.find(x => x.id === id); if(!b) return;
+    document.getElementById('ebi').value = b.id;
+    document.getElementById('bkt').innerText = b.brk ? 'Редактировать перерыв' : 'Редактировать запись';
+    document.getElementById('bkd').value = b.d;
+    document.getElementById('bktm').value = b.t;
+    document.getElementById('bkdu').value = String(b.dur);
+    document.getElementById('dbb').style.display = 'block';
+    fcs();
+    ['ncn','ncp','bks','bkp','bkn','mbt'].forEach(i => document.getElementById(i).value = '');
+    if(b.brk){
+        document.getElementById('mbt').value = b.srv || '';
+        document.getElementById('ocl').style.display = 'none';
+        smd('brk');
+    } else {
+        document.getElementById('bkc').value = b.cid || 'new';
+        tnc();
+        document.getElementById('bks').value = b.srv || '';
+        document.getElementById('bkp').value = b.prc || '';
+        document.getElementById('bkn').value = b.nt || '';
+        document.getElementById('ocl').style.display = b.cid ? 'inline' : 'none';
+        smd('cli');
+    }
+    om('bm');
+}
+function jtc(){ const c = document.getElementById('bkc').value; if(c && c !== 'new'){ cm('bm'); ocm(c); } }
+function tnc(){ const v = document.getElementById('bkc').value; document.getElementById('ncb').style.display = v === 'new' ? 'block' : 'none'; document.getElementById('ocl').style.display = (v && v !== 'new') ? 'inline' : 'none'; }
+
+function sbk(){
+    const ei = document.getElementById('ebi').value, dv = document.getElementById('bkd').value || si;
+    let it = { id: ei || ('b' + Date.now()), d: dv, t: document.getElementById('bktm').value, dur: document.getElementById('bkdu').value };
+    if(bm === 'brk'){
+        it.brk = true;
+        it.srv = document.getElementById('mbt').value.trim() || 'Перерыв';
+    } else {
+        let ci = document.getElementById('bkc').value;
+        if(ci === 'new'){
+            const n = document.getElementById('ncn').value.trim(); if(!n) return alert('Введите имя');
+            ci = 'c' + Date.now();
+            db.c.push({ id: ci, n: n, p: document.getElementById('ncp').value.trim(), nt: '' });
+        }
+        it.cid = ci;
+        it.srv = document.getElementById('bks').value.trim();
+        it.prc = document.getElementById('bkp').value.trim();
+        it.nt = document.getElementById('bkn').value.trim();
+    }
+    if(ei){ const idx = db.b.findIndex(x => x.id === ei); if(idx > -1) db.b[idx] = it; }
+    else db.b.push(it);
+    const p = dv.split('-'); si = dv; vy = Number(p[0]); vm = Number(p[1]) - 1;
+    ss(); sv(); cm('bm'); rcl(); rbr();
+}
+function dcb(){ const i = document.getElementById('ebi').value; if(i && confirm('Удалить?')){ db.b = db.b.filter(x => x.id !== i); sv(); cm('bm'); rcl(); rbr(); } }
+function sbt(){
+    const d = document.getElementById('brd').value; if(!d) return alert('Выберите дату');
+    db.b.push({ id: 'b' + Date.now(), d: d, brk: true, t: document.getElementById('brt').value, dur: document.getElementById('brdu').value, srv: document.getElementById('brti').value.trim() || 'Перерыв' });
+    sv(); document.getElementById('brti').value = '';
+    const p = d.split('-'); si = d; vy = Number(p[0]); vm = Number(p[1]) - 1; ss(); rbr(); alert('Добавлено!');
+}
+function rbr(){
+    const td = iso(new Date()), ls = db.b.filter(x => x.brk && x.d >= td).sort((a,b) => (a.d + a.t).localeCompare(b.d + b.t));
