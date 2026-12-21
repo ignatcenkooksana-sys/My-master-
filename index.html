@@ -379,7 +379,7 @@ function closeM(id){document.getElementById(id).classList.remove('act')}
 function saveTpl(){db.t=document.getElementById('tplInp').value;save();closeM('setMod');alert('Сохранено')}
 function cp(id){const e=document.getElementById(id);e.select();e.setSelectionRange(0,99999);navigator.clipboard.writeText(e.value);alert('Скопировано!')}
 function expDB(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download=`backup_${iso(new Date())}.json`;a.click()}
-function impDB(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.c&&d.b){db=d;save();renderCal();closeM('setMod');alert('Готово!')}}catch{alert('Ошибка')}};r.readAsText(f)}
+function impDB(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.c&&d.b){db=d;save();renderCal();closeM('setMod');alert('Готово!')}}catch{alert(e)}};r.readAsText(f)}
 
 init();
 </script>
