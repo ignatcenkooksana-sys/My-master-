@@ -1,277 +1,109 @@
-<script>
-let db = JSON.parse(localStorage.getItem('mpro_db')) || {
-    c: [], b: [],
-    t: "Здравствуйте, {имя}! Напоминаю о записи на электроэпиляцию ({услуга}): {дата} ({день}) в {время}. Пожалуйста, не брейте зону за 3-5 дней до сеанса. Жду вас! ✨"
-};
-const save = () => localStorage.setItem('mpro_db', JSON.stringify(db));
-const mNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-const mGen = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-const wFull = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Masters Pro</title>
+<style>
+:root{--bg:#F2F6F3;--card:rgba(255,255,255,.9);--pri:#3E8E63;--soft:#E2F1E8;--acc:#2B6E4B;--brk:#D97757;--brks:#FDF0EC;--txt:#1B2B22;--sec:#6E8276;--brd:#DCE6DF;--top:env(safe-area-inset-top);--bot:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,sans-serif}
+body{margin:0;color:var(--txt);padding-top:var(--top);padding-bottom:calc(var(--bot) + 75px);background:var(--bg)}
+.fern{position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.16}
+.bar{background:rgba(255,255,255,.88);backdrop-filter:blur(10px);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--brd);position:sticky;top:0;z-index:50}
+.sb{display:flex;gap:6px;align-items:center}
+select,input,textarea{font-size:15px;border:1px solid var(--brd);border-radius:10px;padding:10px;background:#F8FBF9;color:var(--txt);outline:none}
+.sb select{border:none;font-weight:700;padding:6px 8px;background:var(--soft);color:var(--acc)}
+.bt{background:var(--soft);color:var(--pri);border:none;padding:6px 10px;border-radius:10px;font-weight:600;font-size:13px}
+.ic{background:var(--soft);border:none;width:34px;height:34px;border-radius:50%;font-size:17px}
+.v{display:none}.v.a{display:block}
+.cal{background:var(--card);padding:10px 14px 14px;border-bottom:1px solid var(--brd)}
+.wd,.gr{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.wd{font-size:11px;color:var(--sec);font-weight:600;margin-bottom:6px}.gr{gap:4px}
+.d{height:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;font-size:14px;font-weight:500;position:relative;cursor:pointer}
+.d.w{color:var(--brk)}.d.t{background:var(--soft);color:var(--acc);font-weight:700}.d.s{background:var(--pri);color:#fff!important;font-weight:700}
+.dt{width:4px;height:4px;border-radius:50%;background:var(--pri);position:absolute;bottom:4px}.d.s .dt{background:#fff}
+.dh{padding:12px 16px 6px;display:flex;justify-content:space-between;align-items:center}
+.tl{padding:0 16px 20px}.hr{display:flex;min-height:52px;border-top:1px solid var(--brd)}
+.hl{width:46px;font-size:12px;color:var(--sec);font-weight:600;padding-top:4px;flex-shrink:0}
+.hs{flex:1;padding:4px 0 4px 8px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.bk{background:var(--card);border-left:4px solid var(--pri);border-radius:12px;padding:8px 10px;box-shadow:0 2px 6px rgba(0,0,0,.04);display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.bk.ib{border-left-color:var(--brk);background:var(--brks)}
+.bt1{font-size:12px;font-weight:700;color:var(--pri)}.bk.ib .bt1{color:var(--brk)}
+.bc{font-size:15px;font-weight:600;margin:2px 0}.bd{font-size:12px;color:var(--sec)}
+.ba{display:flex;gap:6px}.bb{border:none;border-radius:8px;padding:6px 9px;font-size:13px;font-weight:600}
+.pd{padding:16px}.cd{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px}
+.in{width:100%;margin-bottom:10px}.lb{display:block;font-size:11px;font-weight:700;color:var(--sec);margin-bottom:4px;text-transform:uppercase}
+.bn{width:100%;background:var(--pri);color:#fff;border:none;border-radius:12px;padding:13px;font-size:15px;font-weight:600;cursor:pointer}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nv{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-top:1px solid var(--brd);display:flex;padding-bottom:var(--bot);z-index:100}
+.nb{flex:1;padding:8px 0;text-align:center;color:var(--sec);font-size:11px;font-weight:600;cursor:pointer}.nb.a{color:var(--pri)}.ni{font-size:20px;display:block}
+.md{display:none;position:fixed;inset:0;background:rgba(27,43,34,.45);z-index:200;align-items:flex-end}.md.a{display:flex}
+.sh{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px 16px calc(var(--bot) + 20px);max-height:90vh;overflow-y:auto}
+.shh{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.shh h3{margin:0;font-size:17px;color:var(--acc)}
+.cl{background:var(--soft);color:var(--acc);border:none;width:28px;height:28px;border-radius:50%;font-size:15px}
+.wa{background:#25D366;color:#fff;text-decoration:none;text-align:center;padding:12px;border-radius:12px;font-weight:600;display:block}
+.tg{background:#0088cc;color:#fff;text-decoration:none;text-align:center;padding:12px;border-radius:12px;font-weight:600;display:block}
+.sg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);padding:3px;border-radius:12px;margin-bottom:12px}
+.sgb{border:none;background:transparent;padding:8px;border-radius:10px;font-size:13px;font-weight:600;color:var(--sec)}
+.sgb.a{background:#fff;color:var(--acc)}
+</style>
+</head>
+<body>
+<svg class="fern" width="100%" height="100%"><defs><pattern id="fn" width="160" height="160" patternUnits="userSpaceOnUse"><g fill="none" stroke="#2B6E4B" stroke-width="1.5" stroke-linecap="round"><path d="M25 145 Q45 85 95 20"/><path d="M33 125 Q18 118 12 108 M33 125 Q48 122 58 116"/><path d="M42 105 Q25 96 18 84 M42 105 Q60 102 72 95"/><path d="M53 84 Q36 74 30 62 M53 84 Q72 81 84 74"/><path d="M65 64 Q50 54 45 43 M65 64 Q83 61 94 54"/><path d="M78 45 Q65 36 61 27 M78 45 Q93 43 102 37"/><path d="M135 150 Q125 110 148 75"/><path d="M133 132 Q120 126 115 118 M133 132 Q144 128 152 122"/><path d="M135 112 Q123 105 119 97 M135 112 Q146 108 153 102"/><path d="M140 93 Q130 87 127 80 M140 93 Q149 89 155 84"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#fn)"/></svg>
 
-let vY = new Date().getFullYear(), vM = new Date().getMonth(), selISO = iso(new Date()), bkMode = 'cli';
-function iso(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
-function hDate(s){const[y,m,d]=s.split('-');return `${+d} ${mGen[+m-1]} ${y}`}
+<div class="bar">
+    <div class="sb" id="cs"><select id="ms" onchange="omy()"></select><select id="ys" onchange="omy()"></select><button class="bt" onclick="gtd()">Сегодня</button></div>
+    <div id="pt" style="display:none;font-size:17px;font-weight:700"></div>
+    <button class="ic" onclick="om('sm')">⚙️</button>
+</div>
 
-function init(){
-    document.getElementById('mSel').innerHTML = mNames.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
-    let yh=''; for(let y=vY-1;y<=vY+12;y++) yh+=`<option value="${y}">${y}</option>`;
-    document.getElementById('ySel').innerHTML = yh;
-    document.getElementById('brDate').value = selISO;
-    syncSel(); renderCal();
-}
-function syncSel(){document.getElementById('mSel').value=vM;document.getElementById('ySel').value=vY}
-function onMY(){vM=+document.getElementById('mSel').value;vY=+document.getElementById('ySel').value;renderCal()}
-function goToday(){const n=new Date();vY=n.getFullYear();vM=n.getMonth();selISO=iso(n);syncSel();renderCal()}
+<div id="vc" class="v a">
+    <div class="cal"><div class="wd"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div><div class="gr" id="dg"></div></div>
+    <div class="dh"><b id="dt"></b><span id="ds" style="font-size:13px;color:var(--sec)"></span></div>
+    <div class="tl" id="tl"></div>
+</div>
 
-function renderCal(){
-    const g=document.getElementById('dGrid'); g.innerHTML='';
-    const fd=new Date(vY,vM,1).getDay(), off=fd===0?6:fd-1, dc=new Date(vY,vM+1,0).getDate(), td=iso(new Date());
-    for(let i=0;i<off;i++) g.innerHTML+='<div></div>';
-    for(let d=1;d<=dc;d++){
-        const s=`${vY}-${String(vM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-        const dw=new Date(vY,vM,d).getDay();
-        const cls=`day ${(dw===0||dw===6)?'we':''} ${s===td?'td':''} ${s===selISO?'sel':''}`;
-        const dot=db.b.some(x=>x.d===s)?'<div class="dot"></div>':'';
-        g.innerHTML+=`<div class="${cls}" onclick="selDay('${s}')">${d}${dot}</div>`;
-    }
-    renderTL();
-}
-function selDay(s){selISO=s;document.getElementById('brDate').value=s;renderCal()}
+<div id="vl" class="v pd">
+    <div style="display:flex;gap:8px;margin-bottom:12px"><input class="in" style="margin:0" id="sc" placeholder="Поиск клиента..." oninput="rc()"><button class="bn" style="width:auto;padding:0 16px" onclick="ocm()">+ Новый</button></div>
+    <div id="cb"></div>
+</div>
 
-function renderTL(){
-    const[y,m,d]=selISO.split('-').map(Number);
-    document.getElementById('dTitle').innerText=`${wFull[new Date(y,m-1,d).getDay()]}, ${d} ${mGen[m-1]}`;
-    const list=db.b.filter(x=>x.d===selISO).sort((a,b)=>a.t.localeCompare(b.t));
-    const cliCount = list.filter(x=>!x.brk).length;
-    document.getElementById('dStat').innerText=`Клиентов: ${cliCount}`;
-    let htm='';
-    for(let h=8;h<=22;h++){
-        const hp=String(h).padStart(2,'0');
-        const hb=list.filter(x=>x.t.startsWith(hp+':'));
-        let inner=hb.length?hb.map(b=>{
-            if(b.brk){
-                return `<div class="bk is-brk" onclick="event.stopPropagation();openEditBk('${b.id}')">
-                    <div style="flex:1">
-                        <div class="b-t">☕️ ${b.t}–${endT(b.t,+b.dur)} (${b.dur}м) ✎</div>
-                        <div class="b-c">${b.srv||'Перерыв / Личное'}</div>
-                    </div>
-                    <div class="b-act"><button class="b-btn" style="background:#fff;color:var(--brk)" onclick="event.stopPropagation();delBk('${b.id}')">✕</button></div>
-                </div>`;
-            }
-            const c=db.c.find(x=>x.id===b.cid)||{n:'Клиент',p:''};
-            return `<div class="bk" onclick="event.stopPropagation();openEditBk('${b.id}')">
-                <div style="flex:1">
-                    <div class="b-t">${b.t}–${endT(b.t,+b.dur)} (${b.dur}м) ${b.prc?'• '+b.prc+'₽':''} ✎</div>
-                    <div class="b-c">${c.n}</div>
-                    <div class="b-d">${b.srv||'Сеанс'} ${b.nt?'• '+b.nt:''}</div>
-                </div>
-                <div class="b-act">
-                    <button class="b-btn" style="background:var(--soft);color:var(--pri)" onclick="event.stopPropagation();openRem('${b.id}')">💬</button>
-                    <button class="b-btn" style="background:var(--bg)" onclick="event.stopPropagation();delBk('${b.id}')">✕</button>
-                </div>
-            </div>`;
-        }).join(''):`<div style="height:100%;display:flex;align-items:center;color:var(--sec);font-size:12px;opacity:.45">+ ${hp}:00</div>`;
-        htm+=`<div class="h-row"><div class="h-lbl">${hp}:00</div><div class="h-slot" onclick="openBkM('${hp}:00')">${inner}</div></div>`;
-    }
-    document.getElementById('tlBox').innerHTML=htm;
-}
-function endT(t,m){const[h,mn]=t.split(':').map(Number),tot=h*60+mn+m;return `${String(Math.floor(tot/60)%24).padStart(2,'0')}:${String(tot%60).padStart(2,'0')}`}
+<div id="vb" class="v pd">
+    <div class="cd">
+        <label class="lb">Дата</label><input type="date" class="in" id="brd">
+        <div class="r2">
+            <div><label class="lb">Время</label><input type="time" class="in" id="brt" value="13:00"></div>
+            <div><label class="lb">Длительность</label><select class="in" id="brdu"><option value="15">15 мин</option><option value="30">30 мин</option><option value="45">45 мин</option><option value="60" selected>1 час</option><option value="90">1.5 ч</option><option value="120">2 ч</option><option value="180">3 ч</option><option value="300">5 ч</option><option value="600">Весь день</option></select></div>
+        </div>
+        <label class="lb">Личная задача / причина</label><input class="in" id="brti" placeholder="Обед, закупка, врач...">
+        <button class="bn" style="background:var(--brk)" onclick="sbt()">Добавить в расписание</button>
+    </div>
+    <div class="dh" style="padding:6px 0 10px"><b>Перерывы (нажмите для правки)</b></div>
+    <div id="brl"></div>
+</div>
 
-function setMode(m){
-    bkMode=m;
-    document.getElementById('segCli').classList.toggle('act',m==='cli');
-    document.getElementById('segBrk').classList.toggle('act',m==='brk');
-    document.getElementById('modeCliBox').style.display=m==='cli'?'block':'none';
-    document.getElementById('modeBrkBox').style.display=m==='brk'?'block':'none';
-    const btn=document.getElementById('saveBkBtn');
-    const isEdit=!!document.getElementById('editBkId').value;
-    btn.style.background=m==='cli'?'var(--pri)':'var(--brk)';
-    btn.innerText=isEdit?'Сохранить изменения':(m==='cli'?'Записать клиента':'Сохранить перерыв');
-}
+<div class="nv">
+    <div class="nb a" onclick="sw('c',this)"><span class="ni">📅</span>Запись</div>
+    <div class="nb" onclick="sw('l',this)"><span class="ni">👥</span>Клиенты</div>
+    <div class="nb" onclick="sw('b',this)"><span class="ni">☕️</span>Перерыв</div>
+</div>
 
-function fillCliSelect(){
-    const s=document.getElementById('bkCli');
-    s.innerHTML='<option value="new">+ Новый клиент</option>'+db.c.sort((a,b)=>a.n.localeCompare(b.n)).map(c=>`<option value="${c.id}">${c.n} (${c.p})</option>`).join('');
-}
+<div class="md" id="bm"><div class="sh">
+    <div class="shh"><h3 id="bkt">Запись</h3><button class="cl" onclick="cm('bm')">✕</button></div>
+    <input type="hidden" id="ebi">
+    <div class="sg"><button class="sgb a" id="sgc" onclick="smd('cli')">👤 Клиент</button><button class="sgb" id="sgb" onclick="smd('brk')">☕️ Личное / Перерыв</button></div>
+    <label class="lb">Дата</label><input type="date" class="in" id="bkd">
+    <div id="mcb">
+        <div style="display:flex;justify-content:space-between;align-items:center"><label class="lb">Клиент</label><span id="ocl" style="display:none;font-size:12px;color:var(--pri);font-weight:600;margin-bottom:4px;cursor:pointer" onclick="jtc()">Карта клиента ›</span></div>
+        <select class="in" id="bkc" onchange="tnc()"></select>
+        <div id="ncb"><input class="in" id="ncn" placeholder="Имя клиента"><input type="tel" class="in" id="ncp" placeholder="Телефон (+7...)"></div>
+        <div class="r2"><div><label class="lb">Зона / Услуга</label><input class="in" id="bks" placeholder="Бикини, голени..."></div><div><label class="lb">Цена ₽</label><input type="number" class="in" id="bkp" placeholder="2500"></div></div>
+        <label class="lb">Параметры / Заметка</label><input class="in" id="bkn" placeholder="Игла, мощность, анестезия">
+    </div>
+    <div id="mbb" style="display:none"><label class="lb">Название задачи / перерыва</label><input class="in" id="mbt" placeholder="Обед, личные дела..."></div>
+    <div class="r2">
+        <div><label class="lb">Время</label><input type="time" class="in" id="bktm"></div>
 
-function openBkM(t='10:00'){
-    document.getElementById('editBkId').value='';
-    document.getElementById('bkTitle').innerText='Новая запись';
-    document.getElementById('bkDate').value=selISO;
-    document.getElementById('bkTime').value=t;
-    document.getElementById('bkDur').value='60';
-    document.getElementById('delBkModalBtn').style.display='none';
-    document.getElementById('openCardLink').style.display='none';
-    fillCliSelect();
-    if(db.c.length) document.getElementById('bkCli').value=db.c[0].id;
-    togNewC();
-    ['ncName','ncPhone','bkSrv','bkPrc','bkNote','mBrkTitle'].forEach(i=>document.getElementById(i).value='');
-    setMode('cli');
-    openM('bkMod');
-}
-function openEditBk(id){
-    const b=db.b.find(x=>x.id===id); if(!b)return;
-    document.getElementById('editBkId').value=b.id;
-    document.getElementById('bkTitle').innerText=b.brk?'Редактировать перерыв':'Редактировать запись';
-    document.getElementById('bkDate').value=b.d;
-    document.getElementById('bkTime').value=b.t;
-    document.getElementById('bkDur').value=String(b.dur);
-    document.getElementById('delBkModalBtn').style.display='block';
-    fillCliSelect();
-    ['ncName','ncPhone','bkSrv','bkPrc','bkNote','mBrkTitle'].forEach(i=>document.getElementById(i).value='');
-
-    if(b.brk){
-        document.getElementById('mBrkTitle').value=b.srv||'';
-        document.getElementById('openCardLink').style.display='none';
-        setMode('brk');
-    }else{
-        document.getElementById('bkCli').value=b.cid||'new';
-        togNewC();
-        document.getElementById('bkSrv').value=b.srv||'';
-        document.getElementById('bkPrc').value=b.prc||'';
-        document.getElementById('bkNote').value=b.nt||'';
-        document.getElementById('openCardLink').style.display=b.cid?'inline':'none';
-        setMode('cli');
-    }
-    openM('bkMod');
-}
-
-function jumpToClient(){
-    const cid=document.getElementById('bkCli').value;
-    if(cid && cid!=='new'){ closeM('bkMod'); openCliM(cid); }
-}
-
-function togNewC(){
-    const v=document.getElementById('bkCli').value;
-    document.getElementById('newCBox').style.display=v==='new'?'block':'none';
-    document.getElementById('openCardLink').style.display=(v && v!=='new')?'inline':'none';
-}
-
-function saveBk(){
-    const editId=document.getElementById('editBkId').value;
-    const dateVal=document.getElementById('bkDate').value||selISO;
-    let item={ id: editId || ('b'+Date.now()), d: dateVal, t: document.getElementById('bkTime').value, dur: document.getElementById('bkDur').value };
-
-    if(bkMode==='brk'){
-        item.brk=true;
-        item.srv=document.getElementById('mBrkTitle').value.trim()||'Перерыв';
-    }else{
-        let cid=document.getElementById('bkCli').value;
-        if(cid==='new'){
-            const n=document.getElementById('ncName').value.trim(); if(!n)return alert('Введите имя');
-            cid='c'+Date.now(); db.c.push({id:cid,n,p:document.getElementById('ncPhone').value.trim(),nt:''});
-        }
-        item.cid=cid;
-        item.srv=document.getElementById('bkSrv').value.trim();
-        item.prc=document.getElementById('bkPrc').value.trim();
-        item.nt=document.getElementById('bkNote').value.trim();
-    }
-
-    if(editId){
-        const idx=db.b.findIndex(x=>x.id===editId);
-        if(idx>-1) db.b[idx]=item;
-    }else{
-        db.b.push(item);
-    }
-
-    const parts=dateVal.split('-');
-    selISO=dateVal; vY=+parts[0]; vM=+parts[1]-1;
-    syncSel();
-    save(); closeM('bkMod'); renderCal(); renderBrks();
-}
-
-function delCurrentBk(){
-    const id=document.getElementById('editBkId').value;
-    if(id && confirm('Удалить из расписания?')){
-        db.b=db.b.filter(x=>x.id!==id);
-        save(); closeM('bkMod'); renderCal(); renderBrks();
-    }
-}
-
-function saveBrkTab(){
-    const d=document.getElementById('brDate').value; if(!d)return alert('Выберите дату');
-    const t=document.getElementById('brTime').value;
-    const dur=document.getElementById('brDur').value;
-    const srv=document.getElementById('brTitle').value.trim()||'Перерыв / Личное';
-    db.b.push({id:'b'+Date.now(),d,brk:true,t,dur,srv});
-    save();
-    document.getElementById('brTitle').value='';
-    const parts=d.split('-');
-    selISO=d; vY=+parts[0]; vM=+parts[1]-1; syncSel();
-    renderBrks();
-    alert('Перерыв добавлен в расписание!');
-}
-
-function renderBrks(){
-    const today=iso(new Date());
-    const list=db.b.filter(x=>x.brk && x.d>=today).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
-    const box=document.getElementById('brkList');
-    if(!box)return;
-    box.innerHTML=list.length?list.map(x=>`<div class="card" onclick="openEditBk('${x.id}')" style="border-left:4px solid var(--brk);display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-        <div><div style="font-size:12px;font-weight:700;color:var(--brk)">${hDate(x.d)} • ${x.t}–${endT(x.t,+x.dur)} ✎</div><div style="font-weight:600;margin-top:2px">${x.srv}</div></div>
-        <button class="b-btn" style="background:var(--brk-s);color:var(--brk)" onclick="event.stopPropagation();delBrkItem('${x.id}')">✕</button>
-    </div>`).join(''):'<div style="text-align:center;color:var(--sec);padding:20px">Запланированных перерывов нет</div>';
-}
-function delBrkItem(id){if(confirm('Удалить?')){db.b=db.b.filter(x=>x.id!==id);save();renderBrks();renderCal()}}
-function delBk(id){if(confirm('Удалить из расписания?')){db.b=db.b.filter(x=>x.id!==id);save();renderCal()}}
-
-function renderCli(){
-    const q=document.getElementById('sCli').value.toLowerCase();
-    const fl=db.c.filter(c=>c.n.toLowerCase().includes(q)||c.p.includes(q)).sort((a,b)=>a.n.localeCompare(b.n));
-    document.getElementById('cliBox').innerHTML=fl.length?fl.map(c=>`<div class="card" onclick="openCliM('${c.id}')"><b>${c.n}</b><div style="font-size:13px;color:var(--sec)">${c.p||'Нет телефона'}</div>${c.nt?`<div style="font-size:12px;color:var(--acc);margin-top:4px">${c.nt}</div>`:''}</div>`).join(''):'<div style="text-align:center;color:var(--sec);padding:20px">Пусто</div>';
-}
-function openCliM(id=null){
-    const hb=document.getElementById('ceHist'), dbn=document.getElementById('ceDel');
-    if(id){
-        const c=db.c.find(x=>x.id===id); if(!c)return;
-        document.getElementById('cmTitle').innerText='Карточка'; document.getElementById('ceId').value=c.id;
-        document.getElementById('ceName').value=c.n; document.getElementById('cePhone').value=c.p; document.getElementById('ceNote').value=c.nt||'';
-        dbn.style.display='block';
-        const ls=db.b.filter(x=>!x.brk && x.cid===c.id).sort((a,b)=>b.d.localeCompare(a.d));
-        hb.innerHTML='<label class="lbl">История (нажмите для правки)</label>'+(ls.length?ls.map(x=>`<div onclick="closeM('cliMod');openEditBk('${x.id}')" style="background:var(--bg);padding:8px;border-radius:8px;margin-bottom:5px;font-size:12px;cursor:pointer"><b>${hDate(x.d)} ${x.t}</b> — ${x.srv||'Сеанс'} (${x.dur}м) ✎</div>`).join(''):'<div style="font-size:12px;color:var(--sec)">Нет записей</div>');
-    }else{
-        document.getElementById('cmTitle').innerText='Новый клиент'; ['ceId','ceName','cePhone','ceNote'].forEach(i=>document.getElementById(i).value='');
-        dbn.style.display='none'; hb.innerHTML='';
-    }
-    openM('cliMod');
-}
-function saveCli(){
-    const id=document.getElementById('ceId').value, n=document.getElementById('ceName').value.trim(); if(!n)return alert('Введите имя');
-    const obj={id:id||'c'+Date.now(),n,p:document.getElementById('cePhone').value.trim(),nt:document.getElementById('ceNote').value.trim()};
-    if(id){const i=db.c.findIndex(x=>x.id===id);db.c[i]=obj}else db.c.push(obj);
-    save(); closeM('cliMod'); renderCli(); renderTL();
-}
-function delCli(){if(confirm('Удалить?')){db.c=db.c.filter(x=>x.id!==document.getElementById('ceId').value);save();closeM('cliMod');renderCli()}}
-
-function openRem(bid){
-    const b=db.b.find(x=>x.id===bid), c=db.c.find(x=>x.id===b.cid)||{n:'Клиент',p:''};
-    const[y,m,d]=b.d.split('-').map(Number), wd=wFull[new Date(y,m-1,d).getDay()].toLowerCase();
-    const msg=db.t.replace(/{имя}/g,c.n).replace(/{дата}/g,`${d} ${mGen[m-1]}`).replace(/{день}/g,wd).replace(/{время}/g,b.t).replace(/{услуга}/g,b.srv||'процедуру');
-    document.getElementById('remTxt').value=msg;
-    const dg=c.p.replace(/\D/g,''), enc=encodeURIComponent(msg);
-    document.getElementById('waL').href=dg?`https://wa.me{dg}?text=${enc}`:`https://wa.me{enc}`;
-    document.getElementById('tgL').href=dg?`https://t.me{dg}`:`https://t.me{enc}`;
-    openM('remMod');
-}
-
-function sw(v,el){
-    document.querySelectorAll('.view').forEach(x=>x.classList.remove('act')); document.getElementById('v-'+v).classList.add('act');
-    document.querySelectorAll('.nb').forEach(x=>x.classList.remove('act')); el.classList.add('act');
-    document.getElementById('calSel').style.display=v==='cal'?'flex':'none';
-    const pt=document.getElementById('pgTitle'); pt.style.display=v==='cal'?'none':'block';
-    pt.innerText=v==='cli'?'Клиенты':'Перерывы и дела';
-    if(v==='cli')renderCli();
-    if(v==='brk')renderBrks();
-    if(v==='cal')renderCal();
-}
-function openM(id){if(id==='setMod')document.getElementById('tplInp').value=db.t;document.getElementById(id).classList.add('act')}
-function closeM(id){document.getElementById(id).classList.remove('act')}
-function saveTpl(){db.t=document.getElementById('tplInp').value;save();closeM('setMod');alert('Сохранено')}
-function cp(id){const e=document.getElementById(id);e.select();e.setSelectionRange(0,99999);navigator.clipboard.writeText(e.value);alert('Скопировано!')}
-function expDB(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download=`backup_${iso(new Date())}.json`;a.click()}
-function impDB(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.c&&d.b){db=d;save();renderCal();closeM('setMod');alert('Готово!')}}catch(err){alert('Ошибка')}};r.readAsText(f)}
-
-init();
-</script>
-</body>
-</html>
+   
