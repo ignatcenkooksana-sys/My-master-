@@ -155,4 +155,149 @@ select,input,textarea{font-size:15px;border:1px solid var(--brd);border-radius:1
 </div></div>
 
 <div class="mod" id="setMod"><div class="sht">
- </html>
+     <div class="sh-h"><h3>Настройки</h3><button class="cls" onclick="closeM('setMod')">✕</button></div>
+    <label class="lbl">Шаблон ({имя}, {дата}, {день}, {время}, {услуга})</label>
+    <textarea class="inp" id="tplInp" rows="4"></textarea>
+    <button class="btn" style="margin-bottom:14px" onclick="saveTpl()">Сохранить шаблон</button>
+    <button class="btn" style="background:#34C759;margin-bottom:8px" onclick="expDB()">⬇️ Скачать копию базы</button>
+    <input type="file" id="impF" accept=".json" style="display:none" onchange="impDB(event)">
+    <button class="btn" style="background:var(--bg);color:var(--txt)" onclick="document.getElementById('impF').click()">⬆️ Восстановить из файла</button>
+</div></div>
+
+<script>
+let db = JSON.parse(localStorage.getItem('mpro_db')) || {
+    c: [], b: [],
+    t: "Здравствуйте, {имя}! Напоминаю о записи на электроэпиляцию ({услуга}): {дата} ({день}) в {время}. Пожалуйста, не брейте зону за 3-5 дней до сеанса. Жду вас! ✨"
+};
+const save = () => localStorage.setItem('mpro_db', JSON.stringify(db));
+const mNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const mGen = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const wFull = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+const wSh = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+
+let vY = new Date().getFullYear(), vM = new Date().getMonth(), selISO = iso(new Date());
+function iso(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function hDate(s){const[y,m,d]=s.split('-');return `${+d} ${mGen[+m-1]} ${y}`}
+
+function init(){
+    document.getElementById('mSel').innerHTML = mNames.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
+    let yh=''; for(let y=vY-1;y<=vY+12;y++) yh+=`<option value="${y}">${y}</option>`;
+    document.getElementById('ySel').innerHTML = yh;
+    syncSel(); renderCal();
+}
+function syncSel(){document.getElementById('mSel').value=vM;document.getElementById('ySel').value=vY}
+function onMY(){vM=+document.getElementById('mSel').value;vY=+document.getElementById('ySel').value;renderCal()}
+function goToday(){const n=new Date();vY=n.getFullYear();vM=n.getMonth();selISO=iso(n);syncSel();renderCal()}
+
+function renderCal(){
+    const g=document.getElementById('dGrid'); g.innerHTML='';
+    const fd=new Date(vY,vM,1).getDay(), off=fd===0?6:fd-1, dc=new Date(vY,vM+1,0).getDate(), td=iso(new Date());
+    for(let i=0;i<off;i++) g.innerHTML+='<div></div>';
+    for(let d=1;d<=dc;d++){
+        const s=`${vY}-${String(vM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const dw=new Date(vY,vM,d).getDay();
+        const cls=`day ${(dw===0||dw===6)?'we':''} ${s===td?'td':''} ${s===selISO?'sel':''}`;
+        const dot=db.b.some(x=>x.d===s)?'<div class="dot"></div>':'';
+        g.innerHTML+=`<div class="${cls}" onclick="selDay('${s}')">${d}${dot}</div>`;
+    }
+    renderTL();
+}
+function selDay(s){selISO=s;renderCal()}
+
+function renderTL(){
+    const[y,m,d]=selISO.split('-').map(Number);
+    document.getElementById('dTitle').innerText=`${wFull[new Date(y,m-1,d).getDay()]}, ${d} ${mGen[m-1]}`;
+    const list=db.b.filter(x=>x.d===selISO).sort((a,b)=>a.t.localeCompare(b.t));
+    document.getElementById('dStat').innerText=`Записей: ${list.length}`;
+    let htm='';
+    for(let h=8;h<=22;h++){
+        const hp=String(h).padStart(2,'0');
+        const hb=list.filter(x=>x.t.startsWith(hp+':'));
+        let inner=hb.length?hb.map(b=>{
+            const c=db.c.find(x=>x.id===b.cid)||{n:'Клиент',p:''};
+            return `<div class="bk" onclick="event.stopPropagation()">
+                <div style="flex:1" onclick="openCliM('${c.id}')">
+                    <div class="b-t">${b.t}–${endT(b.t,+b.dur)} (${b.dur}м) ${b.prc?'• '+b.prc+'₽':''}</div>
+                    <div class="b-c">${c.n}</div>
+                    <div class="b-d">${b.srv||'Сеанс'} ${b.nt?'• '+b.nt:''}</div>
+                </div>
+                <div class="b-act">
+                    <button class="b-btn" style="background:var(--soft);color:var(--pri)" onclick="openRem('${b.id}')">💬</button>
+                    <button class="b-btn" style="background:var(--bg)" onclick="delBk('${b.id}')">✕</button>
+                </div>
+            </div>`;
+        }).join(''):`<div style="height:100%;display:flex;align-items:center;color:var(--sec);font-size:12px;opacity:.4">+ ${hp}:00</div>`;
+        htm+=`<div class="h-row"><div class="h-lbl">${hp}:00</div><div class="h-slot" onclick="openBkM('${hp}:00')">${inner}</div></div>`;
+    }
+    document.getElementById('tlBox').innerHTML=htm;
+}
+function endT(t,m){const[h,mn]=t.split(':').map(Number),tot=h*60+mn+m;return `${String(Math.floor(tot/60)%24).padStart(2,'0')}:${String(tot%60).padStart(2,'0')}`}
+
+function openBkM(t='10:00'){
+    document.getElementById('bkTitle').innerText=`Запись: ${hDate(selISO)}`;
+    document.getElementById('bkTime').value=t;
+    const s=document.getElementById('bkCli');
+    s.innerHTML='<option value="new">+ Новый клиент</option>'+db.c.sort((a,b)=>a.n.localeCompare(b.n)).map(c=>`<option value="${c.id}">${c.n} (${c.p})</option>`).join('');
+    if(db.c.length) s.value=db.c[0].id;
+    togNewC();
+    ['ncName','ncPhone','bkSrv','bkPrc','bkNote'].forEach(i=>document.getElementById(i).value='');
+    openM('bkMod');
+}
+function togNewC(){document.getElementById('newCBox').style.display=document.getElementById('bkCli').value==='new'?'block':'none'}
+function saveBk(){
+    let cid=document.getElementById('bkCli').value;
+    if(cid==='new'){
+        const n=document.getElementById('ncName').value.trim(); if(!n)return alert('Введите имя');
+        cid='c'+Date.now(); db.c.push({id:cid,n,p:document.getElementById('ncPhone').value.trim(),nt:''});
+    }
+    db.b.push({id:'b'+Date.now(),d:selISO,cid,t:document.getElementById('bkTime').value,dur:document.getElementById('bkDur').value,srv:document.getElementById('bkSrv').value.trim(),prc:document.getElementById('bkPrc').value.trim(),nt:document.getElementById('bkNote').value.trim()});
+    save(); closeM('bkMod'); renderCal();
+}
+function delBk(id){if(confirm('Удалить запись?')){db.b=db.b.filter(x=>x.id!==id);save();renderCal()}}
+
+function renderCli(){
+    const q=document.getElementById('sCli').value.toLowerCase();
+    const fl=db.c.filter(c=>c.n.toLowerCase().includes(q)||c.p.includes(q)).sort((a,b)=>a.n.localeCompare(b.n));
+    document.getElementById('cliBox').innerHTML=fl.length?fl.map(c=>`<div class="card" onclick="openCliM('${c.id}')"><b>${c.n}</b><div style="font-size:13px;color:var(--sec)">${c.p||'Нет телефона'}</div>${c.nt?`<div style="font-size:12px;color:var(--acc);margin-top:4px">${c.nt}</div>`:''}</div>`).join(''):'<div style="text-align:center;color:var(--sec);padding:20px">Пусто</div>';
+}
+function openCliM(id=null){
+    const hb=document.getElementById('ceHist'), dbn=document.getElementById('ceDel');
+    if(id){
+        const c=db.c.find(x=>x.id===id); if(!c)return;
+        document.getElementById('cmTitle').innerText='Карточка'; document.getElementById('ceId').value=c.id;
+        document.getElementById('ceName').value=c.n; document.getElementById('cePhone').value=c.p; document.getElementById('ceNote').value=c.nt||'';
+        dbn.style.display='block';
+        const ls=db.b.filter(x=>x.cid===c.id).sort((a,b)=>b.d.localeCompare(a.d));
+        hb.innerHTML='<label class="lbl">История</label>'+(ls.length?ls.map(x=>`<div style="background:var(--bg);padding:8px;border-radius:8px;margin-bottom:5px;font-size:12px"><b>${hDate(x.d)} ${x.t}</b> — ${x.srv||'Сеанс'} (${x.dur}м)</div>`).join(''):'<div style="font-size:12px;color:var(--sec)">Нет записей</div>');
+    }else{
+        document.getElementById('cmTitle').innerText='Новый клиент'; ['ceId','ceName','cePhone','ceNote'].forEach(i=>document.getElementById(i).value='');
+        dbn.style.display='none'; hb.innerHTML='';
+    }
+    openM('cliMod');
+}
+function saveCli(){
+    const id=document.getElementById('ceId').value, n=document.getElementById('ceName').value.trim(); if(!n)return alert('Введите имя');
+    const obj={id:id||'c'+Date.now(),n,p:document.getElementById('cePhone').value.trim(),nt:document.getElementById('ceNote').value.trim()};
+    if(id){const i=db.c.findIndex(x=>x.id===id);db.c[i]=obj}else db.c.push(obj);
+    save(); closeM('cliMod'); renderCli(); renderTL();
+}
+function delCli(){if(confirm('Удалить?')){db.c=db.c.filter(x=>x.id!==document.getElementById('ceId').value);save();closeM('cliMod');renderCli()}}
+
+function openRem(bid){
+    const b=db.b.find(x=>x.id===bid), c=db.c.find(x=>x.id===b.cid)||{n:'Клиент',p:''};
+    const[y,m,d]=b.d.split('-').map(Number), wd=wFull[new Date(y,m-1,d).getDay()].toLowerCase();
+    const msg=db.t.replace(/{имя}/g,c.n).replace(/{дата}/g,`${d} ${mGen[m-1]}`).replace(/{день}/g,wd).replace(/{время}/g,b.t).replace(/{услуга}/g,b.srv||'процедуру');
+    document.getElementById('remTxt').value=msg;
+    const dg=c.p.replace(/\D/g,''), enc=encodeURIComponent(msg);
+    document.getElementById('waL').href=dg?`https://wa.me{dg}?text=${enc}`:`https://wa.me{enc}`;
+    document.getElementById('tgL').href=dg?`https://t.me{dg}`:`https://t.me{enc}`;
+    openM('remMod');
+}
+
+function genSlots(){
+    const f=document.getElementById('sFrom').value, t=document.getElementById('sTo').value; if(!f||!t)return alert('Укажите даты');
+    const sm=t2m(document.getElementById('wStart').value), em=t2m(document.getElementById('wEnd').value), md=+document.getElementById('sDur').value;
+    let cur=new Date(f), end=new Date(t), out=['✨ Свободные окошки:\n'];
+    while(cur<=end){
+        const s=iso(cur), busy=db.b.filter(x=>x.d===s).map(x=>({s:t2m(x.t),e:t2m(x.t)+(+x.dur)})).sort((a,b)=>a.s-b.s);
+        let fr=[], ptr=sm;
