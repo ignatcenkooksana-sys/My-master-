@@ -1,194 +1,3 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Masters Pro</title>
-<style>
-:root{--bg:#F2F6F3;--card:rgba(255,255,255,0.88);--pri:#3E8E63;--soft:#E2F1E8;--acc:#2B6E4B;--brk:#D97757;--brk-s:#FDF0EC;--txt:#1B2B22;--sec:#6E8276;--brd:#DCE6DF;--top:env(safe-area-inset-top);--bot:env(safe-area-inset-bottom)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
-body{margin:0;color:var(--txt);padding-top:var(--top);padding-bottom:calc(var(--bot) + 75px);background-color:var(--bg)}
-.fern-bg{position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:0.16}
-.bar{background:rgba(255,255,255,0.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--brd);position:sticky;top:0;z-index:50}
-.sel-box{display:flex;gap:6px;align-items:center}
-select,input,textarea{font-size:15px;border:1px solid var(--brd);border-radius:10px;padding:10px;background:#F8FBF9;color:var(--txt);outline:none}
-.sel-box select{border:none;font-weight:700;padding:6px 8px;background:var(--soft);color:var(--acc)}
-.btn-t{background:var(--soft);color:var(--pri);border:none;padding:6px 10px;border-radius:10px;font-weight:600;font-size:13px}
-.ico{background:var(--soft);border:none;width:34px;height:34px;border-radius:50%;font-size:17px}
-.view{display:none}.view.act{display:block}
-.cal{background:var(--card);backdrop-filter:blur(8px);padding:10px 14px 14px;border-bottom:1px solid var(--brd)}
-.wd,.grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
-.wd{font-size:11px;color:var(--sec);font-weight:600;margin-bottom:6px}
-.grid{gap:4px}
-.day{height:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;font-size:14px;font-weight:500;position:relative;cursor:pointer}
-.day.we{color:var(--brk)}.day.td{background:var(--soft);color:var(--acc);font-weight:700}.day.sel{background:var(--pri);color:#fff!important;font-weight:700;box-shadow:0 3px 8px rgba(62,142,99,0.25)}
-.dot{width:4px;height:4px;border-radius:50%;background:var(--pri);position:absolute;bottom:4px}.day.sel .dot{background:#fff}
-.d-head{padding:12px 16px 6px;display:flex;justify-content:space-between;align-items:center}
-.tl{padding:0 16px 20px}
-.h-row{display:flex;min-height:52px;border-top:1px solid var(--brd)}
-.h-lbl{width:46px;font-size:12px;color:var(--sec);font-weight:600;padding-top:4px;flex-shrink:0}
-.h-slot{flex:1;padding:4px 0 4px 8px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
-.bk{background:var(--card);border-left:4px solid var(--pri);border-radius:12px;padding:8px 10px;box-shadow:0 2px 8px rgba(27,43,34,0.05);display:flex;justify-content:space-between;align-items:center;cursor:pointer}
-.bk.is-brk{border-left-color:var(--brk);background:var(--brk-s)}
-.b-t{font-size:12px;font-weight:700;color:var(--pri)}.bk.is-brk .b-t{color:var(--brk)}
-.b-c{font-size:15px;font-weight:600;margin:2px 0}.b-d{font-size:12px;color:var(--sec)}
-.b-act{display:flex;gap:6px}.b-btn{border:none;border-radius:8px;padding:6px 9px;font-size:13px;font-weight:600}
-.pad{padding:16px}.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(27,43,34,0.04)}
-.inp{width:100%;margin-bottom:10px}.lbl{display:block;font-size:11px;font-weight:700;color:var(--sec);margin-bottom:4px;text-transform:uppercase}
-.btn{width:100%;background:var(--pri);color:#fff;border:none;border-radius:12px;padding:13px;font-size:15px;font-weight:600;cursor:pointer;box-shadow:0 3px 10px rgba(62,142,99,0.2)}
-.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.nav{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,0.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--brd);display:flex;padding-bottom:var(--bot);z-index:100}
-.nb{flex:1;padding:8px 0;text-align:center;color:var(--sec);font-size:11px;font-weight:600;cursor:pointer}.nb.act{color:var(--pri)}.ni{font-size:20px;display:block}
-.mod{display:none;position:fixed;inset:0;background:rgba(27,43,34,0.45);z-index:200;align-items:flex-end}.mod.act{display:flex}
-.sht{background:#FFFFFF;width:100%;border-radius:22px 22px 0 0;padding:18px 16px calc(var(--bot) + 20px);max-height:90vh;overflow-y:auto}
-.sh-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.sh-h h3{margin:0;font-size:17px;color:var(--acc)}
-.cls{background:var(--soft);color:var(--acc);border:none;width:28px;height:28px;border-radius:50%;font-size:15px}
-.wa{background:#25D366;color:#fff;text-decoration:none;text-align:center;padding:12px;border-radius:12px;font-weight:600;display:block}
-.tg{background:#0088cc;color:#fff;text-decoration:none;text-align:center;padding:12px;border-radius:12px;font-weight:600;display:block}
-.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);padding:3px;border-radius:12px;margin-bottom:12px}
-.seg-b{border:none;background:transparent;padding:8px;border-radius:10px;font-size:13px;font-weight:600;color:var(--sec)}
-.seg-b.act{background:#fff;color:var(--acc);box-shadow:0 2px 5px rgba(0,0,0,0.06)}
-</style>
-</head>
-<body>
-<svg class="fern-bg" width="100%" height="100%">
-  <defs>
-    <pattern id="fern" width="160" height="160" patternUnits="userSpaceOnUse">
-      <g fill="none" stroke="#2B6E4B" stroke-width="1.5" stroke-linecap="round">
-        <path d="M25 145 Q45 85 95 20"/>
-        <path d="M33 125 Q18 118 12 108 M33 125 Q48 122 58 116"/>
-        <path d="M42 105 Q25 96 18 84 M42 105 Q60 102 72 95"/>
-        <path d="M53 84 Q36 74 30 62 M53 84 Q72 81 84 74"/>
-        <path d="M65 64 Q50 54 45 43 M65 64 Q83 61 94 54"/>
-        <path d="M78 45 Q65 36 61 27 M78 45 Q93 43 102 37"/>
-        <path d="M135 150 Q125 110 148 75"/>
-        <path d="M133 132 Q120 126 115 118 M133 132 Q144 128 152 122"/>
-        <path d="M135 112 Q123 105 119 97 M135 112 Q146 108 153 102"/>
-        <path d="M140 93 Q130 87 127 80 M140 93 Q149 89 155 84"/>
-      </g>
-    </pattern>
-  </defs>
-  <rect width="100%" height="100%" fill="url(#fern)"/>
-</svg>
-<div class="bar">
-    <div class="sel-box" id="calSel">
-        <select id="mSel" onchange="onMY()"></select>
-        <select id="ySel" onchange="onMY()"></select>
-        <button class="btn-t" onclick="goToday()">Сегодня</button>
-    </div>
-    <div id="pgTitle" style="display:none;font-size:17px;font-weight:700"></div>
-    <button class="ico" onclick="openM('setMod')">⚙️</button>
-</div>
-<div id="v-cal" class="view act">
-    <div class="cal">
-        <div class="wd"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
-        <div class="grid" id="dGrid"></div>
-    </div>
-    <div class="d-head"><b id="dTitle"></b><span id="dStat" style="font-size:13px;color:var(--sec)"></span></div>
-    <div class="tl" id="tlBox"></div>
-</div>
-<div id="v-cli" class="view pad">
-    <div style="display:flex;gap:8px;margin-bottom:12px">
-        <input class="inp" style="margin:0" id="sCli" placeholder="Поиск клиента..." oninput="renderCli()">
-        <button class="btn" style="width:auto;padding:0 16px" onclick="openCliM()">+ Новый</button>
-    </div>
-    <div id="cliBox"></div>
-</div>
-<div id="v-brk" class="view pad">
-    <div class="card">
-        <label class="lbl">Дата</label>
-        <input type="date" class="inp" id="brDate">
-        <div class="r2">
-            <div><label class="lbl">Время начала</label><input type="time" class="inp" id="brTime" value="13:00"></div>
-            <div><label class="lbl">Длительность</label><select class="inp" id="brDur">
-                <option value="15">15 мин</option><option value="30">30 мин</option><option value="45">45 мин</option>
-                <option value="60" selected>1 час</option><option value="90">1.5 часа</option><option value="120">2 часа</option>
-                <option value="180">3 часа</option><option value="300">5 часов</option><option value="600">Весь день</option>
-            </select></div>
-        </div>
-        <label class="lbl">Личная задача / причина</label>
-        <input class="inp" id="brTitle" placeholder="Обед, закупка материалов, врач...">
-        <button class="btn" style="background:var(--brk)" onclick="saveBrkTab()">Добавить в расписание</button>
-    </div>
-    <div class="d-head" style="padding:6px 0 10px"><b>Ближайшие перерывы и дела (нажмите для правки)</b></div>
-    <div id="brkList"></div>
-</div>
-<div class="nav">
-    <div class="nb act" onclick="sw('cal',this)"><span class="ni">📅</span>Запись</div>
-    <div class="nb" onclick="sw('cli',this)"><span class="ni">👥</span>Клиенты</div>
-    <div class="nb" onclick="sw('brk',this)"><span class="ni">☕️</span>Перерыв</div>
-</div>
-<div class="mod" id="bkMod"><div class="sht">
-    <div class="sh-h"><h3 id="bkTitle">Новая запись</h3><button class="cls" onclick="closeM('bkMod')">✕</button></div>
-    <input type="hidden" id="editBkId">
-    <div class="seg" id="modeSeg">
-        <button class="seg-b act" id="segCli" onclick="setMode('cli')">👤 Клиент</button>
-        <button class="seg-b" id="segBrk" onclick="setMode('brk')">☕️ Личное / Перерыв</button>
-    </div>
-    <label class="lbl">Дата</label>
-    <input type="date" class="inp" id="bkDate">
-    <div id="modeCliBox">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-            <label class="lbl">Клиент</label>
-            <span id="openCardLink" style="display:none;font-size:12px;color:var(--pri);font-weight:600;margin-bottom:4px;cursor:pointer" onclick="jumpToClient()">Открыть карту клиента ›</span>
-        </div>
-        <select class="inp" id="bkCli" onchange="togNewC()"></select>
-        <div id="newCBox">
-            <input class="inp" id="ncName" placeholder="Имя клиента">
-            <input type="tel" class="inp" id="ncPhone" placeholder="Телефон (+7...)">
-        </div>
-        <div class="r2">
-            <div><label class="lbl">Зона / Услуга</label><input class="inp" id="bkSrv" placeholder="Бикини, голени..."></div>
-            <div><label class="lbl">Цена ₽</label><input type="number" class="inp" id="bkPrc" placeholder="2500"></div>
-        </div>
-        <label class="lbl">Параметры / Заметка</label>
-        <input class="inp" id="bkNote" placeholder="Игла, мощность, анестезия">
-    </div>
-    <div id="modeBrkBox" style="display:none">
-        <label class="lbl">Название задачи / перерыва</label>
-        <input class="inp" id="mBrkTitle" placeholder="Обед, личные дела, отдых...">
-    </div>
-    <div class="r2">
-        <div><label class="lbl">Время</label><input type="time" class="inp" id="bkTime"></div>
-        <div><label class="lbl">Длительность</label><select class="inp" id="bkDur">
-            <option value="15">15 мин</option><option value="30">30 мин</option><option value="45">45 мин</option>
-            <option value="60" selected>1 час</option><option value="90">1.5 ч</option><option value="120">2 ч</option>
-            <option value="180">3 ч</option><option value="300">5 ч</option><option value="600">Весь день</option>
-        </select></div>
-    </div>
-    <button class="btn" id="saveBkBtn" onclick="saveBk()">Сохранить запись</button>
-    <button class="btn" id="delBkModalBtn" style="display:none;background:var(--brk-s);color:var(--brk);margin-top:8px" onclick="delCurrentBk()">Удалить из расписания</button>
-</div></div>
-<div class="mod" id="cliMod"><div class="sht">
-    <div class="sh-h"><h3 id="cmTitle">Клиент</h3><button class="cls" onclick="closeM('cliMod')">✕</button></div>
-    <input type="hidden" id="ceId">
-    <label class="lbl">Имя</label><input class="inp" id="ceName">
-    <label class="lbl">Телефон</label><input type="tel" class="inp" id="cePhone">
-    <label class="lbl">Карта электролога</label><textarea class="inp" id="ceNote" rows="3"></textarea>
-    <button class="btn" onclick="saveCli()">Сохранить</button>
-    <button id="ceDel" class="btn" style="background:var(--soft);color:var(--acc);margin-top:8px" onclick="delCli()">Удалить клиента</button>
-    <div id="ceHist" style="margin-top:12px"></div>
-</div></div>
-<div class="mod" id="remMod"><div class="sht">
-    <div class="sh-h"><h3>Напоминание</h3><button class="cls" onclick="closeM('remMod')">✕</button></div>
-    <textarea class="inp" id="remTxt" rows="5"></textarea>
-    <button class="btn" style="background:var(--acc);margin-bottom:8px" onclick="cp('remTxt')">📋 Скопировать</button>
-    <div class="r2">
-        <a id="waL" href="#" target="_blank" class="wa">WhatsApp</a>
-        <a id="tgL" href="#" target="_blank" class="tg">Telegram</a>
-    </div>
-</div></div>
-<div class="mod" id="setMod"><div class="sht">
-    <div class="sh-h"><h3>Настройки</h3><button class="cls" onclick="closeM('setMod')">✕</button></div>
-    <label class="lbl">Шаблон ({имя}, {дата}, {день}, {время}, {услуга})</label>
-    <textarea class="inp" id="tplInp" rows="4"></textarea>
-    <button class="btn" style="margin-bottom:14px" onclick="saveTpl()">Сохранить шаблон</button>
-    <button class="btn" style="background:#2B6E4B;margin-bottom:8px" onclick="expDB()">⬇️ Скачать копию базы</button>
-    <input type="file" id="impF" accept=".json" style="display:none" onchange="impDB(event)">
-    <button class="btn" style="background:var(--soft);color:var(--acc)" onclick="document.getElementById('impF').click()">⬆️ Восстановить из файла</button>
-</div></div>
 <script>
 let db = JSON.parse(localStorage.getItem('mpro_db')) || {
     c: [], b: [],
@@ -300,7 +109,6 @@ function openBkM(t='10:00'){
     setMode('cli');
     openM('bkMod');
 }
-
 function openEditBk(id){
     const b=db.b.find(x=>x.id===id); if(!b)return;
     document.getElementById('editBkId').value=b.id;
@@ -388,3 +196,82 @@ function saveBrkTab(){
     db.b.push({id:'b'+Date.now(),d,brk:true,t,dur,srv});
     save();
     document.getElementById('brTitle').value='';
+    const parts=d.split('-');
+    selISO=d; vY=+parts[0]; vM=+parts[1]-1; syncSel();
+    renderBrks();
+    alert('Перерыв добавлен в расписание!');
+}
+
+function renderBrks(){
+    const today=iso(new Date());
+    const list=db.b.filter(x=>x.brk && x.d>=today).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
+    const box=document.getElementById('brkList');
+    if(!box)return;
+    box.innerHTML=list.length?list.map(x=>`<div class="card" onclick="openEditBk('${x.id}')" style="border-left:4px solid var(--brk);display:flex;justify-content:space-between;align-items:center;cursor:pointer">
+        <div><div style="font-size:12px;font-weight:700;color:var(--brk)">${hDate(x.d)} • ${x.t}–${endT(x.t,+x.dur)} ✎</div><div style="font-weight:600;margin-top:2px">${x.srv}</div></div>
+        <button class="b-btn" style="background:var(--brk-s);color:var(--brk)" onclick="event.stopPropagation();delBrkItem('${x.id}')">✕</button>
+    </div>`).join(''):'<div style="text-align:center;color:var(--sec);padding:20px">Запланированных перерывов нет</div>';
+}
+function delBrkItem(id){if(confirm('Удалить?')){db.b=db.b.filter(x=>x.id!==id);save();renderBrks();renderCal()}}
+function delBk(id){if(confirm('Удалить из расписания?')){db.b=db.b.filter(x=>x.id!==id);save();renderCal()}}
+
+function renderCli(){
+    const q=document.getElementById('sCli').value.toLowerCase();
+    const fl=db.c.filter(c=>c.n.toLowerCase().includes(q)||c.p.includes(q)).sort((a,b)=>a.n.localeCompare(b.n));
+    document.getElementById('cliBox').innerHTML=fl.length?fl.map(c=>`<div class="card" onclick="openCliM('${c.id}')"><b>${c.n}</b><div style="font-size:13px;color:var(--sec)">${c.p||'Нет телефона'}</div>${c.nt?`<div style="font-size:12px;color:var(--acc);margin-top:4px">${c.nt}</div>`:''}</div>`).join(''):'<div style="text-align:center;color:var(--sec);padding:20px">Пусто</div>';
+}
+function openCliM(id=null){
+    const hb=document.getElementById('ceHist'), dbn=document.getElementById('ceDel');
+    if(id){
+        const c=db.c.find(x=>x.id===id); if(!c)return;
+        document.getElementById('cmTitle').innerText='Карточка'; document.getElementById('ceId').value=c.id;
+        document.getElementById('ceName').value=c.n; document.getElementById('cePhone').value=c.p; document.getElementById('ceNote').value=c.nt||'';
+        dbn.style.display='block';
+        const ls=db.b.filter(x=>!x.brk && x.cid===c.id).sort((a,b)=>b.d.localeCompare(a.d));
+        hb.innerHTML='<label class="lbl">История (нажмите для правки)</label>'+(ls.length?ls.map(x=>`<div onclick="closeM('cliMod');openEditBk('${x.id}')" style="background:var(--bg);padding:8px;border-radius:8px;margin-bottom:5px;font-size:12px;cursor:pointer"><b>${hDate(x.d)} ${x.t}</b> — ${x.srv||'Сеанс'} (${x.dur}м) ✎</div>`).join(''):'<div style="font-size:12px;color:var(--sec)">Нет записей</div>');
+    }else{
+        document.getElementById('cmTitle').innerText='Новый клиент'; ['ceId','ceName','cePhone','ceNote'].forEach(i=>document.getElementById(i).value='');
+        dbn.style.display='none'; hb.innerHTML='';
+    }
+    openM('cliMod');
+}
+function saveCli(){
+    const id=document.getElementById('ceId').value, n=document.getElementById('ceName').value.trim(); if(!n)return alert('Введите имя');
+    const obj={id:id||'c'+Date.now(),n,p:document.getElementById('cePhone').value.trim(),nt:document.getElementById('ceNote').value.trim()};
+    if(id){const i=db.c.findIndex(x=>x.id===id);db.c[i]=obj}else db.c.push(obj);
+    save(); closeM('cliMod'); renderCli(); renderTL();
+}
+function delCli(){if(confirm('Удалить?')){db.c=db.c.filter(x=>x.id!==document.getElementById('ceId').value);save();closeM('cliMod');renderCli()}}
+
+function openRem(bid){
+    const b=db.b.find(x=>x.id===bid), c=db.c.find(x=>x.id===b.cid)||{n:'Клиент',p:''};
+    const[y,m,d]=b.d.split('-').map(Number), wd=wFull[new Date(y,m-1,d).getDay()].toLowerCase();
+    const msg=db.t.replace(/{имя}/g,c.n).replace(/{дата}/g,`${d} ${mGen[m-1]}`).replace(/{день}/g,wd).replace(/{время}/g,b.t).replace(/{услуга}/g,b.srv||'процедуру');
+    document.getElementById('remTxt').value=msg;
+    const dg=c.p.replace(/\D/g,''), enc=encodeURIComponent(msg);
+    document.getElementById('waL').href=dg?`https://wa.me{dg}?text=${enc}`:`https://wa.me{enc}`;
+    document.getElementById('tgL').href=dg?`https://t.me{dg}`:`https://t.me{enc}`;
+    openM('remMod');
+}
+
+function sw(v,el){
+    document.querySelectorAll('.view').forEach(x=>x.classList.remove('act')); document.getElementById('v-'+v).classList.add('act');
+    document.querySelectorAll('.nb').forEach(x=>x.classList.remove('act')); el.classList.add('act');
+    document.getElementById('calSel').style.display=v==='cal'?'flex':'none';
+    const pt=document.getElementById('pgTitle'); pt.style.display=v==='cal'?'none':'block';
+    pt.innerText=v==='cli'?'Клиенты':'Перерывы и дела';
+    if(v==='cli')renderCli();
+    if(v==='brk')renderBrks();
+    if(v==='cal')renderCal();
+}
+function openM(id){if(id==='setMod')document.getElementById('tplInp').value=db.t;document.getElementById(id).classList.add('act')}
+function closeM(id){document.getElementById(id).classList.remove('act')}
+function saveTpl(){db.t=document.getElementById('tplInp').value;save();closeM('setMod');alert('Сохранено')}
+function cp(id){const e=document.getElementById(id);e.select();e.setSelectionRange(0,99999);navigator.clipboard.writeText(e.value);alert('Скопировано!')}
+function expDB(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download=`backup_${iso(new Date())}.json`;a.click()}
+function impDB(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.c&&d.b){db=d;save();renderCal();closeM('setMod');alert('Готово!')}}catch(err){alert('Ошибка')}};r.readAsText(f)}
+
+init();
+</script>
+</body>
+</html>
