@@ -112,7 +112,7 @@ select,input,textarea{font-size:15px;border:1px solid var(--brd);border-radius:1
         <input class="inp" id="brTitle" placeholder="Обед, закупка материалов, врач...">
         <button class="btn" style="background:var(--brk)" onclick="saveBrkTab()">Добавить в расписание</button>
     </div>
-    <div class="d-head" style="padding:6px 0 10px"><b>Ближайшие перерывы и дела</b></div>
+    <div class="d-head" style="padding:6px 0 10px"><b>Ближайшие перерывы и дела (нажмите для правки)</b></div>
     <div id="brkList"></div>
 </div>
 <div class="nav">
@@ -122,12 +122,18 @@ select,input,textarea{font-size:15px;border:1px solid var(--brd);border-radius:1
 </div>
 <div class="mod" id="bkMod"><div class="sht">
     <div class="sh-h"><h3 id="bkTitle">Новая запись</h3><button class="cls" onclick="closeM('bkMod')">✕</button></div>
-    <div class="seg">
+    <input type="hidden" id="editBkId">
+    <div class="seg" id="modeSeg">
         <button class="seg-b act" id="segCli" onclick="setMode('cli')">👤 Клиент</button>
         <button class="seg-b" id="segBrk" onclick="setMode('brk')">☕️ Личное / Перерыв</button>
     </div>
+    <label class="lbl">Дата записи</label>
+    <input type="date" class="inp" id="bkDate">
     <div id="modeCliBox">
-        <label class="lbl">Клиент</label>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+            <label class="lbl">Клиент</label>
+            <span id="openCardLink" style="display:none;font-size:12px;color:var(--pri);font-weight:600;margin-bottom:4px;cursor:pointer" onclick="jumpToClient()">Открыть карту клиента ›</span>
+        </div>
         <select class="inp" id="bkCli" onchange="togNewC()"></select>
         <div id="newCBox">
             <input class="inp" id="ncName" placeholder="Имя клиента">
@@ -153,6 +159,7 @@ select,input,textarea{font-size:15px;border:1px solid var(--brd);border-radius:1
         </select></div>
     </div>
     <button class="btn" id="saveBkBtn" onclick="saveBk()">Сохранить запись</button>
+    <button class="btn" id="delBkModalBtn" style="display:none;background:var(--brk-s);color:var(--brk);margin-top:8px" onclick="delCurrentBk()">Удалить из расписания</button>
 </div></div>
 <div class="mod" id="cliMod"><div class="sht">
     <div class="sh-h"><h3 id="cmTitle">Клиент</h3><button class="cls" onclick="closeM('cliMod')">✕</button></div>
@@ -234,24 +241,24 @@ function renderTL(){
         const hb=list.filter(x=>x.t.startsWith(hp+':'));
         let inner=hb.length?hb.map(b=>{
             if(b.brk){
-                return `<div class="bk is-brk" onclick="event.stopPropagation()">
+                return `<div class="bk is-brk" onclick="event.stopPropagation();openEditBk('${b.id}')">
                     <div style="flex:1">
-                        <div class="b-t">☕️ ${b.t}–${endT(b.t,+b.dur)} (${b.dur}м)</div>
+                        <div class="b-t">☕️ ${b.t}–${endT(b.t,+b.dur)} (${b.dur}м) ✎</div>
                         <div class="b-c">${b.srv||'Перерыв / Личное'}</div>
                     </div>
-                    <div class="b-act"><button class="b-btn" style="background:#fff;color:var(--brk)" onclick="delBk('${b.id}')">✕</button></div>
+                    <div class="b-act"><button class="b-btn" style="background:#fff;color:var(--brk)" onclick="event.stopPropagation();delBk('${b.id}')">✕</button></div>
                 </div>`;
             }
             const c=db.c.find(x=>x.id===b.cid)||{n:'Клиент',p:''};
-            return `<div class="bk" onclick="event.stopPropagation()">
-                <div style="flex:1" onclick="openCliM('${c.id}')">
-                    <div class="b-t">${b.t}–${endT(b.t,+b.dur)} (${b.dur}м) ${b.prc?'• '+b.prc+'₽':''}</div>
+            return `<div class="bk" onclick="event.stopPropagation();openEditBk('${b.id}')">
+                <div style="flex:1">
+                    <div class="b-t">${b.t}–${endT(b.t,+b.dur)} (${b.dur}м) ${b.prc?'• '+b.prc+'₽':''} ✎</div>
                     <div class="b-c">${c.n}</div>
                     <div class="b-d">${b.srv||'Сеанс'} ${b.nt?'• '+b.nt:''}</div>
                 </div>
                 <div class="b-act">
-                    <button class="b-btn" style="background:var(--soft);color:var(--pri)" onclick="openRem('${b.id}')">💬</button>
-                    <button class="b-btn" style="background:var(--bg)" onclick="delBk('${b.id}')">✕</button>
+                    <button class="b-btn" style="background:var(--soft);color:var(--pri)" onclick="event.stopPropagation();openRem('${b.id}')">💬</button>
+                    <button class="b-btn" style="background:var(--bg)" onclick="event.stopPropagation();delBk('${b.id}')">✕</button>
                 </div>
             </div>`;
         }).join(''):`<div style="height:100%;display:flex;align-items:center;color:var(--sec);font-size:12px;opacity:.45">+ ${hp}:00</div>`;
@@ -268,36 +275,110 @@ function setMode(m){
     document.getElementById('modeCliBox').style.display=m==='cli'?'block':'none';
     document.getElementById('modeBrkBox').style.display=m==='brk'?'block':'none';
     const btn=document.getElementById('saveBkBtn');
+    const isEdit=!!document.getElementById('editBkId').value;
     btn.style.background=m==='cli'?'var(--pri)':'var(--brk)';
-    btn.innerText=m==='cli'?'Записать клиента':'Сохранить перерыв';
+    btn.innerText=isEdit?'Сохранить изменения':(m==='cli'?'Записать клиента':'Сохранить перерыв');
+}
+
+function fillCliSelect(){
+    const s=document.getElementById('bkCli');
+    s.innerHTML='<option value="new">+ Новый клиент</option>'+db.c.sort((a,b)=>a.n.localeCompare(b.n)).map(c=>`<option value="${c.id}">${c.n} (${c.p})</option>`).join('');
 }
 
 function openBkM(t='10:00'){
-    document.getElementById('bkTitle').innerText=`${hDate(selISO)}`;
+    document.getElementById('editBkId').value='';
+    document.getElementById('bkTitle').innerText='Новая запись';
+    document.getElementById('bkDate').value=selISO;
     document.getElementById('bkTime').value=t;
-    setMode('cli');
-    const s=document.getElementById('bkCli');
-    s.innerHTML='<option value="new">+ Новый клиент</option>'+db.c.sort((a,b)=>a.n.localeCompare(b.n)).map(c=>`<option value="${c.id}">${c.n} (${c.p})</option>`).join('');
-    if(db.c.length) s.value=db.c[0].id;
+    document.getElementById('bkDur').value='60';
+    document.getElementById('delBkModalBtn').style.display='none';
+    document.getElementById('openCardLink').style.display='none';
+    fillCliSelect();
+    if(db.c.length) document.getElementById('bkCli').value=db.c[0].id;
     togNewC();
     ['ncName','ncPhone','bkSrv','bkPrc','bkNote','mBrkTitle'].forEach(i=>document.getElementById(i).value='');
+    setMode('cli');
     openM('bkMod');
 }
-function togNewC(){document.getElementById('newCBox').style.display=document.getElementById('bkCli').value==='new'?'block':'none'}
+
+function openEditBk(id){
+    const b=db.b.find(x=>x.id===id); if(!b)return;
+    document.getElementById('editBkId').value=b.id;
+    document.getElementById('bkTitle').innerText=b.brk?'Редактировать перерыв':'Редактировать запись';
+    document.getElementById('bkDate').value=b.d;
+    document.getElementById('bkTime').value=b.t;
+    document.getElementById('bkDur').value=b.dur;
+    document.getElementById('delBkModalBtn').style.display='block';
+    fillCliSelect();
+    ['ncName','ncPhone','bkSrv','bkPrc','bkNote','mBrkTitle'].forEach(i=>document.getElementById(i).value='');
+
+    if(b.brk){
+        document.getElementById('mBrkTitle').value=b.srv||'';
+        document.getElementById('openCardLink').style.display='none';
+        setMode('brk');
+    }else{
+        document.getElementById('bkCli').value=b.cid||'new';
+        togNewC();
+        document.getElementById('bkSrv').value=b.srv||'';
+        document.getElementById('bkPrc').value=b.prc||'';
+        document.getElementById('bkNote').value=b.nt||'';
+        document.getElementById('openCardLink').style.display=b.cid?'inline':'none';
+        setMode('cli');
+    }
+    openM('bkMod');
+}
+
+function jumpToClient(){
+    const cid=document.getElementById('bkCli').value;
+    if(cid && cid!=='new'){ closeM('bkMod'); openCliM(cid); }
+}
+
+function togNewC(){
+    const v=document.getElementById('bkCli').value;
+    document.getElementById('newCBox').style.display=v==='new'?'block':'none';
+    document.getElementById('openCardLink').style.display=(v && v!=='new')?'inline':'none';
+}
 
 function saveBk(){
+    const editId=document.getElementById('editBkId').value;
+    const dateVal=document.getElementById('bkDate').value||selISO;
+    let item={ id: editId || ('b'+Date.now()), d: dateVal, t: document.getElementById('bkTime').value, dur: document.getElementById('bkDur').value };
+
     if(bkMode==='brk'){
-        const title=document.getElementById('mBrkTitle').value.trim()||'Перерыв';
-        db.b.push({id:'b'+Date.now(),d:selISO,brk:true,t:document.getElementById('bkTime').value,dur:document.getElementById('bkDur').value,srv:title});
+        item.brk=true;
+        item.srv=document.getElementById('mBrkTitle').value.trim()||'Перерыв';
     }else{
         let cid=document.getElementById('bkCli').value;
         if(cid==='new'){
             const n=document.getElementById('ncName').value.trim(); if(!n)return alert('Введите имя');
             cid='c'+Date.now(); db.c.push({id:cid,n,p:document.getElementById('ncPhone').value.trim(),nt:''});
         }
-        db.b.push({id:'b'+Date.now(),d:selISO,cid,t:document.getElementById('bkTime').value,dur:document.getElementById('bkDur').value,srv:document.getElementById('bkSrv').value.trim(),prc:document.getElementById('bkPrc').value.trim(),nt:document.getElementById('bkNote').value.trim()});
+        item.cid=cid;
+        item.srv=document.getElementById('bkSrv').value.trim();
+        item.prc=document.getElementById('bkPrc').value.trim();
+        item.nt=document.getElementById('bkNote').value.trim();
     }
-    save(); closeM('bkMod'); renderCal();
+
+    if(editId){
+        const idx=db.b.findIndex(x=>x.id===editId);
+        if(idx>-1) db.b[idx]=item;
+    }else{
+        db.b.push(item);
+    }
+
+    selISO=dateVal;
+    vY=+dateVal.split('-')[0];
+    vM=+dateVal.split('-')[1]-1;
+    syncSel();
+    save(); closeM('bkMod'); renderCal(); renderBrks();
+}
+
+function delCurrentBk(){
+    const id=document.getElementById('editBkId').value;
+    if(id && confirm('Удалить из расписания?')){
+        db.b=db.b.filter(x=>x.id!==id);
+        save(); closeM('bkMod'); renderCal(); renderBrks();
+    }
 }
 
 function saveBrkTab(){
@@ -308,80 +389,3 @@ function saveBrkTab(){
     db.b.push({id:'b'+Date.now(),d,brk:true,t,dur,srv});
     save();
     document.getElementById('brTitle').value='';
-    selISO=d; vY=+d.split('-')[0]; vM=+d.split('-')[1]-1; syncSel();
-    renderBrks();
-    alert('Перерыв добавлен в расписание!');
-}
-
-function renderBrks(){
-    const today=iso(new Date());
-    const list=db.b.filter(x=>x.brk && x.d>=today).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
-    const box=document.getElementById('brkList');
-    box.innerHTML=list.length?list.map(x=>`<div class="card" style="border-left:4px solid var(--brk);display:flex;justify-content:space-between;align-items:center">
-        <div><div style="font-size:12px;font-weight:700;color:var(--brk)">${hDate(x.d)} • ${x.t}–${endT(x.t,+x.dur)}</div><div style="font-weight:600;margin-top:2px">${x.srv}</div></div>
-        <button class="b-btn" style="background:var(--brk-s);color:var(--brk)" onclick="delBrkItem('${x.id}')">✕</button>
-    </div>`).join(''):'<div style="text-align:center;color:var(--sec);padding:20px">Запланированных перерывов нет</div>';
-}
-function delBrkItem(id){if(confirm('Удалить?')){db.b=db.b.filter(x=>x.id!==id);save();renderBrks();renderCal()}}
-function delBk(id){if(confirm('Удалить из расписания?')){db.b=db.b.filter(x=>x.id!==id);save();renderCal()}}
-
-function renderCli(){
-    const q=document.getElementById('sCli').value.toLowerCase();
-    const fl=db.c.filter(c=>c.n.toLowerCase().includes(q)||c.p.includes(q)).sort((a,b)=>a.n.localeCompare(b.n));
-    document.getElementById('cliBox').innerHTML=fl.length?fl.map(c=>`<div class="card" onclick="openCliM('${c.id}')"><b>${c.n}</b><div style="font-size:13px;color:var(--sec)">${c.p||'Нет телефона'}</div>${c.nt?`<div style="font-size:12px;color:var(--acc);margin-top:4px">${c.nt}</div>`:''}</div>`).join(''):'<div style="text-align:center;color:var(--sec);padding:20px">Пусто</div>';
-}
-function openCliM(id=null){
-    const hb=document.getElementById('ceHist'), dbn=document.getElementById('ceDel');
-    if(id){
-        const c=db.c.find(x=>x.id===id); if(!c)return;
-        document.getElementById('cmTitle').innerText='Карточка'; document.getElementById('ceId').value=c.id;
-        document.getElementById('ceName').value=c.n; document.getElementById('cePhone').value=c.p; document.getElementById('ceNote').value=c.nt||'';
-        dbn.style.display='block';
-        const ls=db.b.filter(x=>!x.brk && x.cid===c.id).sort((a,b)=>b.d.localeCompare(a.d));
-        hb.innerHTML='<label class="lbl">История</label>'+(ls.length?ls.map(x=>`<div style="background:var(--bg);padding:8px;border-radius:8px;margin-bottom:5px;font-size:12px"><b>${hDate(x.d)} ${x.t}</b> — ${x.srv||'Сеанс'} (${x.dur}м)</div>`).join(''):'<div style="font-size:12px;color:var(--sec)">Нет записей</div>');
-    }else{
-        document.getElementById('cmTitle').innerText='Новый клиент'; ['ceId','ceName','cePhone','ceNote'].forEach(i=>document.getElementById(i).value='');
-        dbn.style.display='none'; hb.innerHTML='';
-    }
-    openM('cliMod');
-}
-function saveCli(){
-    const id=document.getElementById('ceId').value, n=document.getElementById('ceName').value.trim(); if(!n)return alert('Введите имя');
-    const obj={id:id||'c'+Date.now(),n,p:document.getElementById('cePhone').value.trim(),nt:document.getElementById('ceNote').value.trim()};
-    if(id){const i=db.c.findIndex(x=>x.id===id);db.c[i]=obj}else db.c.push(obj);
-    save(); closeM('cliMod'); renderCli(); renderTL();
-}
-function delCli(){if(confirm('Удалить?')){db.c=db.c.filter(x=>x.id!==document.getElementById('ceId').value);save();closeM('cliMod');renderCli()}}
-
-function openRem(bid){
-    const b=db.b.find(x=>x.id===bid), c=db.c.find(x=>x.id===b.cid)||{n:'Клиент',p:''};
-    const[y,m,d]=b.d.split('-').map(Number), wd=wFull[new Date(y,m-1,d).getDay()].toLowerCase();
-    const msg=db.t.replace(/{имя}/g,c.n).replace(/{дата}/g,`${d} ${mGen[m-1]}`).replace(/{день}/g,wd).replace(/{время}/g,b.t).replace(/{услуга}/g,b.srv||'процедуру');
-    document.getElementById('remTxt').value=msg;
-    const dg=c.p.replace(/\D/g,''), enc=encodeURIComponent(msg);
-    document.getElementById('waL').href=dg?`https://wa.me{dg}?text=${enc}`:`https://wa.me{enc}`;
-    document.getElementById('tgL').href=dg?`https://t.me{dg}`:`https://t.me{enc}`;
-    openM('remMod');
-}
-
-function sw(v,el){
-    document.querySelectorAll('.view').forEach(x=>x.classList.remove('act')); document.getElementById('v-'+v).classList.add('act');
-    document.querySelectorAll('.nb').forEach(x=>x.classList.remove('act')); el.classList.add('act');
-    document.getElementById('calSel').style.display=v==='cal'?'flex':'none';
-    const pt=document.getElementById('pgTitle'); pt.style.display=v==='cal'?'none':'block';
-    pt.innerText=v==='cli'?'Клиенты':'Перерывы и дела';
-    if(v==='cli')renderCli();
-    if(v==='brk')renderBrks();
-    if(v==='cal')renderCal();
-}
-function openM(id){if(id==='setMod')document.getElementById('tplInp').value=db.t;document.getElementById(id).classList.add('act')}
-function closeM(id){document.getElementById(id).classList.remove('act')}
-function saveTpl(){db.t=document.getElementById('tplInp').value;save();closeM('setMod');alert('Сохранено')}
-function cp(id){const e=document.getElementById(id);e.select();e.setSelectionRange(0,99999);navigator.clipboard.writeText(e.value);alert('Скопировано!')}
-function expDB(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download=`backup_${iso(new Date())}.json`;a.click()}
-function impDB(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.c&&d.b){db=d;save();renderCal();closeM('setMod');alert('Готово!')}}catch{alert(e)}};r.readAsText(f)}
-
-init();
-</script>
-</body>
-</html>
