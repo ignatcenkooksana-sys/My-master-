@@ -48,6 +48,10 @@ select,input,textarea{font-size:15px;border:1px solid var(--brd);border-radius:1
 .sg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);padding:3px;border-radius:12px;margin-bottom:12px}
 .sgb{border:none;background:transparent;padding:8px;border-radius:10px;font-size:13px;font-weight:600;color:var(--sec)}
 .sgb.a{background:#fff;color:var(--acc)}
+.st-box{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.st-c{background:var(--soft);padding:10px;border-radius:12px;text-align:center}
+.st-n{font-size:20px;font-weight:700;color:var(--acc)}
+.st-l{font-size:11px;color:var(--sec);font-weight:600;margin-top:2px}
 </style>
 </head>
 <body>
@@ -113,6 +117,10 @@ select,input,textarea{font-size:15px;border:1px solid var(--brd);border-radius:1
 <div class="md" id="cm"><div class="sh">
     <div class="shh"><h3 id="cmt">Клиент</h3><button class="cl" onclick="cm('cm')">✕</button></div>
     <input type="hidden" id="cei">
+    <div id="cst" class="st-box" style="display:none">
+        <div class="st-c"><div class="st-n" id="cpast">0</div><div class="st-l">Прошло сеансов</div></div>
+        <div class="st-c" style="background:var(--bg)"><div class="st-n" id="cfut" style="color:var(--sec)">0</div><div class="st-l">Запланировано</div></div>
+    </div>
     <label class="lb">Имя</label><input class="in" id="cen">
     <label class="lb">Телефон</label><input type="tel" class="in" id="cep">
     <label class="lb">Карта электролога</label><textarea class="in" id="cent" rows="3"></textarea>
@@ -150,6 +158,8 @@ let vy = new Date().getFullYear(), vm = new Date().getMonth(), si = iso(new Date
 
 function iso(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 function hd(s){ const p = s.split('-'); return Number(p[2]) + ' ' + mg[Number(p[1])-1] + ' ' + p[0]; }
+function nowKey(){ const n = new Date(); return iso(n) + ' ' + String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0'); }
+function isPast(b){ return (b.d + ' ' + b.t) < nowKey(); }
 
 function init(){
     document.getElementById('ms').innerHTML = mn.map((m,i) => '<option value="' + i + '">' + m + '</option>').join('');
@@ -295,7 +305,7 @@ function rc(){
     document.getElementById('cb').innerHTML = fl.length ? fl.map(c => '<div class="cd" onclick="ocm(\'' + c.id + '\')"><b>' + c.n + '</b><div style="font-size:13px;color:var(--sec)">' + (c.p || 'Нет телефона') + '</div>' + (c.nt ? '<div style="font-size:12px;color:var(--acc);margin-top:4px">' + c.nt + '</div>' : '') + '</div>').join('') : '<div style="text-align:center;color:var(--sec);padding:20px">Пусто</div>';
 }
 function ocm(id = null){
-    const hb = document.getElementById('ceh'), dn = document.getElementById('ced');
+    const hb = document.getElementById('ceh'), dn = document.getElementById('ced'), st = document.getElementById('cst');
     if(id){
         const c = db.c.find(x => x.id === id); if(!c) return;
         document.getElementById('cmt').innerText = 'Карточка';
@@ -304,12 +314,20 @@ function ocm(id = null){
         document.getElementById('cep').value = c.p;
         document.getElementById('cent').value = c.nt || '';
         dn.style.display = 'block';
-        const ls = db.b.filter(x => !x.brk && x.cid === c.id).sort((a,b) => b.d.localeCompare(a.d));
-        hb.innerHTML = '<label class="lb">История (нажмите для правки)</label>' + (ls.length ? ls.map(x => '<div onclick="cm(\'cm\');oeb(\'' + x.id + '\')" style="background:var(--bg);padding:8px;border-radius:8px;margin-bottom:5px;font-size:12px;cursor:pointer"><b>' + hd(x.d) + ' ' + x.t + '</b> — ' + (x.srv || 'Сеанс') + ' (' + x.dur + 'м) ✎</div>').join('') : '<div style="font-size:12px;color:var(--sec)">Нет записей</div>');
+        const ls = db.b.filter(x => !x.brk && x.cid === c.id).sort((a,b) => (b.d + b.t).localeCompare(a.d + a.t));
+        const pCnt = ls.filter(x => isPast(x)).length;
+        const fCnt = ls.length - pCnt;
+        st.style.display = 'grid';
+        document.getElementById('cpast').innerText = pCnt;
+        document.getElementById('cfut').innerText = fCnt;
+        hb.innerHTML = '<label class="lb">История (нажмите для правки)</label>' + (ls.length ? ls.map(x => {
+            const p = isPast(x);
+            return '<div onclick="cm(\'cm\');oeb(\'' + x.id + '\')" style="background:var(--bg);padding:8px;border-radius:8px;margin-bottom:5px;font-size:12px;cursor:pointer;border-left:3px solid ' + (p ? 'var(--pri)' : 'var(--sec)') + '"><b>' + (p ? '✓ ' : '⏳ ') + hd(x.d) + ' ' + x.t + '</b> — ' + (x.srv || 'Сеанс') + ' (' + x.dur + 'м) ✎</div>';
+        }).join('') : '<div style="font-size:12px;color:var(--sec)">Нет записей</div>');
     } else {
         document.getElementById('cmt').innerText = 'Новый клиент';
         ['cei','cen','cep','cent'].forEach(i => document.getElementById(i).value = '');
-        dn.style.display = 'none'; hb.innerHTML = '';
+        dn.style.display = 'none'; st.style.display = 'none'; hb.innerHTML = '';
     }
     om('cm');
 }
@@ -347,7 +365,7 @@ function stp(){ db.t = document.getElementById('tpi').value; sv(); cm('sm'); ale
 function cp(i){ const e = document.getElementById(i); e.select(); e.setSelectionRange(0, 99999); navigator.clipboard.writeText(e.value); alert('Скопировано!'); }
 function edb(){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(db)], {type:'application/json'})); a.download = 'backup_' + iso(new Date()) + '.json'; a.click(); }
 function idb(e){
-    const f = e.target.files[0]; if(!f) return;
+    const f = e.target.files.item(0); if(!f) return;
     const r = new FileReader();
     r.onload = ev => { try{ const d = JSON.parse(ev.target.result); if(d.c && d.b){ db = d; sv(); rcl(); cm('sm'); alert('Готово!'); } } catch(err){ alert('Ошибка'); } };
     r.readAsText(f);
